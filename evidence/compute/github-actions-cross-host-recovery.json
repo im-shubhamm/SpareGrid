@@ -1,0 +1,28 @@
+{
+  "scenario": "cross-host checksum lease recovery",
+  "date": "2026-12-08",
+  "github_actions_run": "https://github.com/im-shubhamm/SpareGrid/actions/runs/48016254861",
+  "dashboard_batch_prefix": "d1b8cc78",
+  "fixture": "SpareGrid cross-host recovery fixture",
+  "accepted_sha256": "3bed0d37ba4c67e1a7231e6fd9a08be86a3ac55a7bea684956ab1f8a5026284c",
+  "attempts": [
+    {
+      "attempt": 1,
+      "worker": "Mac recovery drill worker",
+      "outcome": "lease expired"
+    },
+    {
+      "attempt": 2,
+      "worker": "GitHub Actions Linux worker",
+      "outcome": "completed"
+    }
+  ],
+  "workflow_result": "success",
+  "dashboard_result": {
+    "queued": 0,
+    "running": 0,
+    "complete": 4,
+    "failed": 0
+  },
+  "scope_note": "Verified across one Mac and a GitHub-hosted Linux runner. This run did not submit the original Mac's stale lease after reassignment and is not a multi-physical-machine benchmark."
+}

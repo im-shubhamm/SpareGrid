@@ -96,11 +96,19 @@ See the [drill evidence](/evidence/compute/local-lease-recovery.json). This
 validates local lease recovery and stale-result rejection; it does not measure
 performance across separate physical computers.
 
-## Cross-host GitHub Actions drill
+## Recorded cross-host GitHub Actions drill
 
-This optional drill sends one synthetic checksum task from the staging
-coordinator to a GitHub-hosted Linux runner after a Mac-held lease expires. It
-uses a one-time worker invite; the pool owner token stays on the Mac.
+The [successful GitHub Actions run](/evidence/compute/github-actions-cross-host-recovery.json)
+used a synthetic checksum task. A Mac worker held the first lease; after it
+expired, a GitHub-hosted Linux runner completed attempt 2. The dashboard
+recorded the batch as complete with no queued or running task. The pool owner
+token stayed on the Mac, and the runner received only a one-time pairing invite.
+
+This verifies handoff between one Mac and a hosted Linux VM. This run did not
+submit the original Mac's stale lease after reassignment, and it is not a
+performance benchmark across multiple physical computers.
+
+To repeat the drill:
 
 1. Confirm the coordinator is reachable over HTTPS. Pause other workers and
    finish or cancel unrelated queued and running tasks in the pool. The setup
