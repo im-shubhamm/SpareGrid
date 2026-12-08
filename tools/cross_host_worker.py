@@ -26,6 +26,8 @@ def main():
         raise SystemExit("Missing invite or invalid fixture job ID.")
     worker = request("/pair/redeem", {"name": "GitHub Actions Linux worker", "code": invite},
                      anonymous=True)
+    if not isinstance(worker, dict) or not isinstance(worker.get("token"), str):
+        raise SystemExit("The one-time worker invite could not be redeemed.")
     credentials = {**worker, "url": url}
     deadline = time.monotonic() + 70
     while time.monotonic() < deadline:
@@ -37,8 +39,12 @@ def main():
             if task["attempt"] < 2:
                 raise SystemExit("Fixture was not previously assigned.")
             result = hashlib.sha256(FIXTURE).hexdigest()
-            request("/finish", {"id": expected_job, "lease": task["lease"], "result": result},
-                    credentials=credentials)
+            completion = request(
+                "/finish", {"id": expected_job, "lease": task["lease"], "result": result},
+                credentials=credentials,
+            )
+            if completion.get("accepted") is not True:
+                raise SystemExit("Coordinator rejected the Linux worker's result.")
             print("Linux worker published the expected checksum after reassignment.")
             return
         time.sleep(1)
