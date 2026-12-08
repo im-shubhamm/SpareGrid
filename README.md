@@ -135,6 +135,22 @@ To repeat the drill:
 5. Confirm the completed batch and handoff in the dashboard. Delete the
    `SPAREGRID_DRILL_INVITE` repository secret and unpair the offline
    **Mac recovery drill worker** when finished.
+6. To verify stale-lease fencing, enter the owner token again without echoing
+   it and run the verifier. It first confirms the Linux attempt is complete,
+   then submits a late result using the saved Mac lease and requires HTTP 409:
+
+   ```sh
+   read -s -r 'SPAREGRID_OWNER_TOKEN?Pool owner token (hidden): '
+   printf '\n'
+   export SPAREGRID_OWNER_TOKEN
+   python3 tools/verify_cross_host_fencing.py
+   unset SPAREGRID_OWNER_TOKEN
+   ```
+
+   The helper stores the Mac worker credential and lease in the ignored
+   `.sparegrid-local` directory with owner-only permissions. The verifier
+   deletes that local file after an HTTP 409. If the check cannot complete,
+   keep the file private and do not commit it.
 
 If preparation stops after creating a batch, cancel the unfinished batch
 labelled **synthetic recovery fixture** in the dashboard before trying again.
