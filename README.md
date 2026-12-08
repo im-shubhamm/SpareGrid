@@ -1,5 +1,7 @@
 # SpareGrid
 
+[Open the interactive demo](https://im-shubhamm.github.io/SpareGrid/)
+
 SpareGrid is a private compute pool for opted-in computers. Pair workers,
 submit a batch, watch the 3D map show task assignments, and download the
 finished outputs together.
@@ -8,6 +10,22 @@ Supported tasks include image thumbnails, checksums, file compression,
 and Docker-isolated builds of single C files or small C project ZIPs.
 Independent files and projects can run in parallel across compatible
 workers. A project builds on one worker.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Owner["Pool owner and 3D dashboard"] -->|Submit batches and download results| Coordinator["HTTPS coordinator"]
+    Coordinator -->|Persist jobs, leases, and events| Store[("SQLite")]
+    WorkerA["Image worker"] <-->|Claim tasks and return outputs| Coordinator
+    WorkerB["Docker compiler worker"] <-->|Claim tasks and return outputs| Coordinator
+    WorkerN["More opted-in workers"] <-->|Claim tasks and return outputs| Coordinator
+```
+
+Workers pull only task types they have opted into. If compatible workers are
+busy, tasks wait in the queue. If a lease expires, the next compatible
+worker can take over. The activity log records who claimed the task, any
+handoff, and whose result was accepted.
 
 ## Run locally
 
@@ -54,9 +72,16 @@ its unfinished task to the queue.
 
 ## Recorded AWS demo
 
-The recorded AWS run verified twelve checksum outputs and rejected a late
-completion after a task was reassigned. The three workers ran on one Mac
-and communicated with the coordinator hosted on AWS.
+Click **Replay the worker handoff** in the
+[public demo](https://im-shubhamm.github.io/SpareGrid/). One worker stopped
+reporting after claiming a task. A second worker completed it after the
+lease expired, and the coordinator rejected the original worker's late
+result. All twelve checksum outputs in the batch were verified.
+
+The [saved run](/evidence/compute/aws-worker-handoff.json) used three worker
+processes on one Mac and an AWS-hosted coordinator. It verifies task
+recovery across the network. A benchmark across multiple physical worker
+machines has yet to be run.
 
 ```sh
 python3 tools/build_compute_replay.py dist/index.html
