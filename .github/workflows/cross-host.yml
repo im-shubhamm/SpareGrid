@@ -1,0 +1,26 @@
+name: SpareGrid cross-host recovery
+on:
+  workflow_dispatch:
+    inputs:
+      coordinator:
+        description: HTTPS URL of the staging coordinator
+        required: true
+        type: string
+      expected_job:
+        description: ID of the checksum fixture task
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recover the fixture task
+        env:
+          SPAREGRID_URL: ${{ inputs.coordinator }}
+          SPAREGRID_EXPECTED_JOB: ${{ inputs.expected_job }}
+          SPAREGRID_DRILL_INVITE: ${{ secrets.SPAREGRID_DRILL_INVITE }}
+        run: python3 tools/cross_host_worker.py
