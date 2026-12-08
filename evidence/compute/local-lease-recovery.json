@@ -1,0 +1,31 @@
+{
+  "scenario": "local Docker lease recovery",
+  "fixture": "SpareGrid cross-host recovery fixture",
+  "workers": [
+    "Drill worker A",
+    "Drill worker B"
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "worker": "Drill worker A",
+      "outcome": "lease expired"
+    },
+    {
+      "attempt": 2,
+      "worker": "Drill worker B",
+      "outcome": "completed"
+    }
+  ],
+  "accepted_sha256": "3bed0d37ba4c67e1a7231e6fd9a08be86a3ac55a7bea684956ab1f8a5026284c",
+  "late_first_attempt_http_status": 409,
+  "final_counts": {
+    "queued": 0,
+    "running": 0,
+    "complete": 1,
+    "failed": 0,
+    "cancelled": 0
+  },
+  "infrastructure": "isolated local Docker coordinator and temporary volume; removed after run",
+  "scope_note": "Two worker identities in one local Docker drill; this is not a multi-host performance benchmark."
+}

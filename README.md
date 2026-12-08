@@ -83,6 +83,19 @@ processes on one Mac and an AWS-hosted coordinator. It verifies task
 recovery across the network. A benchmark across multiple physical worker
 machines has yet to be run.
 
+## Local lease recovery drill
+
+The isolated Docker drill started two worker identities against a fresh local
+coordinator. Worker A claimed a synthetic checksum task and stopped. After its
+20-second lease expired, Worker B reclaimed the same task, computed the
+expected checksum, and completed it. A late completion using Worker A's old
+lease received HTTP 409, leaving exactly one accepted result. The temporary
+containers and volume were removed after the run.
+
+See the [drill evidence](/evidence/compute/local-lease-recovery.json). This
+validates local lease recovery and stale-result rejection; it does not measure
+performance across separate physical computers.
+
 ```sh
 python3 tools/build_compute_replay.py dist/index.html
 ```
