@@ -96,6 +96,42 @@ See the [drill evidence](/evidence/compute/local-lease-recovery.json). This
 validates local lease recovery and stale-result rejection; it does not measure
 performance across separate physical computers.
 
+## Cross-host GitHub Actions drill
+
+This optional drill sends one synthetic checksum task from the staging
+coordinator to a GitHub-hosted Linux runner after a Mac-held lease expires. It
+uses a one-time worker invite; the pool owner token stays on the Mac.
+
+1. Confirm the coordinator is reachable over HTTPS. Pause other workers and
+   finish or cancel queued and running tasks in the pool.
+2. In a Mac terminal, set `SPAREGRID_URL` to the coordinator URL. Enter the
+   owner token without echoing it, then prepare the fixture:
+
+   ```sh
+   export SPAREGRID_URL=https://your-coordinator.example
+   read -s -r 'SPAREGRID_OWNER_TOKEN?Pool owner token (hidden): '
+   printf '\n'
+   python3 tools/prepare_cross_host_drill.py
+   unset SPAREGRID_OWNER_TOKEN
+   ```
+
+3. Copy the printed one-time invite directly into the repository's
+   **Settings → Secrets and variables → Actions** as
+   `SPAREGRID_DRILL_INVITE`. Never put the owner token in a GitHub secret.
+4. In **Actions**, run **SpareGrid cross-host recovery**. Use the printed
+   coordinator URL and expected job ID as workflow inputs, and start within ten
+   minutes while the pairing invite remains valid. The runner waits for the
+   20-second Mac lease to expire, completes the checksum, and fails if the
+   coordinator rejects the result.
+5. Confirm the completed batch and handoff in the dashboard. Delete the
+   `SPAREGRID_DRILL_INVITE` repository secret and unpair the offline
+   **Mac recovery drill worker** when finished.
+
+The one-time pairing code is consumed by the workflow. The temporary Linux
+worker credential exists only in the runner process. This drill demonstrates
+recovery across a Mac and a hosted Linux VM; it is not a benchmark across
+multiple physical laptops.
+
 ```sh
 python3 tools/build_compute_replay.py dist/index.html
 ```
