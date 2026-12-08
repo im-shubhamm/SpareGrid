@@ -26,10 +26,15 @@ def main():
         "url": saved["url"], "token": os.environ["SPAREGRID_OWNER_TOKEN"],
     })
     tasks = batch.get("tasks", [])
+    linux_completed = any(
+        event.get("kind") == "complete"
+        and event.get("worker") == "GitHub Actions Linux worker"
+        for event in batch.get("events", [])
+    )
     if (len(tasks) != 1 or tasks[0]["id"] != saved["job"]
             or tasks[0]["state"] != "complete"
             or tasks[0]["attempts"] < 2
-            or tasks[0]["worker"] != "GitHub Actions Linux worker"):
+            or not linux_completed):
         raise SystemExit("The batch is not complete on the Linux worker yet; keep the lease file and retry later.")
 
     worker = saved["worker"]
