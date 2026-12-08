@@ -1,4 +1,5 @@
 """Persistent job leases for the SpareGrid compute coordinator."""
+from contextlib import closing
 import hashlib
 import json
 import secrets
@@ -11,6 +12,8 @@ from uuid import uuid4
 class ComputeQueue:
     def __init__(self, path):
         self.path = path
+        with closing(self.connect()) as db:
+            db.execute("PRAGMA journal_mode=WAL")
         with self.transaction() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs(
                 id TEXT PRIMARY KEY, kind TEXT NOT NULL, input TEXT NOT NULL,
@@ -84,7 +87,7 @@ class ComputeQueue:
         return {"id": worker, "name": name, "token": token}
 
     def authenticate_worker(self, token):
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             row = db.execute("""SELECT id FROM compute_workers
                  WHERE digest=? AND id NOT IN (SELECT worker FROM revoked_workers)""",
                              (self.digest(token),)).fetchone()
@@ -101,16 +104,22 @@ class ComputeQueue:
                     WHERE worker=? AND state='running' AND expires>?""", (now, worker, now))
             return True
 
-    @contextmanager
-    def transaction(self):
+    def connect(self):
         db = sqlite3.connect(self.path)
-        db.row_factory = sqlite3.Row
         try:
-            with db:
-                db.execute("BEGIN IMMEDIATE")
-                yield db
-        finally:
+            db.execute("PRAGMA busy_timeout=3000")
+            db.execute("PRAGMA synchronous=NORMAL")
+            db.row_factory = sqlite3.Row
+            return db
+        except BaseException:
             db.close()
+            raise
+
+    @contextmanager
+    def transaction(self, *, write=True):
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield db
 
     def submit(self, kind, payload):
         job = uuid4().hex
@@ -171,7 +180,7 @@ class ComputeQueue:
             return replacement
 
     def get_batch(self, batch):
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
                 return None
             rows = db.execute("""SELECT jobs.id,kind,state,worker,attempts,expires,label,
@@ -202,7 +211,7 @@ class ComputeQueue:
 
     def overview(self):
         now = time.time()
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             counts = {"queued": 0, "running": 0, "complete": 0, "failed": 0, "cancelled": 0}
             for row in db.execute("""SELECT CASE WHEN state='running' AND expires<=?
                     THEN 'queued' ELSE state END AS bucket, COUNT(*) AS size
@@ -223,7 +232,26 @@ class ComputeQueue:
             worker["kinds"] = json.loads(worker["kinds"])
         return {"counts": counts, "workers": workers, "batches": batches}
 
+    @staticmethod
+    def claimable(db, worker, kinds, now, *, include_payload=False):
+        if not kinds or db.execute(
+            "SELECT 1 FROM jobs WHERE worker=? AND state='running' AND expires>?",
+            (worker, now),
+        ).fetchone():
+            return None
+        params = ",".join("?" for _ in kinds)
+        columns = "id,kind,input,attempts,worker" if include_payload else "id"
+        return db.execute(
+            f"""SELECT {columns} FROM jobs WHERE kind IN ({params})
+                AND (state='queued' OR (state='running' AND expires<=?))
+                ORDER BY rowid LIMIT 1""", (*kinds, now),
+        ).fetchone()
+
     def claim(self, worker, kinds, seconds=20, *, availability="ready"):
+        with self.transaction(write=False) as db:
+            candidate = availability == "ready" and self.claimable(db, worker, kinds, time.time())
+        # Presence is a write even on an idle poll. Keep it out of the read
+        # transaction and recheck eligibility under the writer lock.
         with self.transaction() as db:
             now = time.time()
             if db.execute("SELECT 1 FROM revoked_workers WHERE worker=?", (worker,)).fetchone():
@@ -232,18 +260,9 @@ class ComputeQueue:
                 ON CONFLICT(worker) DO UPDATE SET last_seen=excluded.last_seen,
                 availability=excluded.availability,kinds=excluded.kinds""",
                        (worker, now, availability, json.dumps(sorted(set(kinds)))))
-            if not kinds or availability != "ready":
+            if not candidate:
                 return None
-            if db.execute("SELECT 1 FROM jobs WHERE worker=? AND state='running' AND expires>?",
-                          (worker, now)).fetchone():
-                return None
-            params = ",".join("?" for _ in kinds)
-            row = db.execute(
-                f"""SELECT id,kind,input,attempts,worker FROM jobs
-                    WHERE kind IN ({params}) AND
-                    (state='queued' OR (state='running' AND expires<=?))
-                    ORDER BY rowid LIMIT 1""", (*kinds, now),
-            ).fetchone()
+            row = self.claimable(db, worker, kinds, now, include_payload=True)
             if row is None:
                 return None
             lease = uuid4().hex
@@ -278,7 +297,7 @@ class ComputeQueue:
                 (job, worker, lease, state, encoded)).fetchone() is not None
 
     def get(self, job):
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             row = db.execute("""SELECT id,kind,state,worker,attempts,result,expires
                                 FROM jobs WHERE id=?""", (job,)).fetchone()
         if row is None:

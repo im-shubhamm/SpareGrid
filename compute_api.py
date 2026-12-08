@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import time
@@ -74,6 +75,16 @@ def coordinator():
             return valid
 
         def do_GET(self):
+            try:
+                return self.handle_get()
+            except sqlite3.OperationalError as error:
+                if getattr(error, "sqlite_errorcode", 0) & 255 not in (
+                    sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                return self.reply({"error": "database is locked"}, 503, retry_after=1)
+
+        def handle_get(self):
             assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                       "/style.css": ("style.css", "text/css")}
             if self.path in assets:
@@ -116,6 +127,16 @@ def coordinator():
                     shutil.copyfileobj(file, self.wfile)
 
         def do_POST(self):
+            try:
+                return self.handle_post()
+            except sqlite3.OperationalError as error:
+                if getattr(error, "sqlite_errorcode", 0) & 255 not in (
+                    sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                return self.reply({"error": "database is locked"}, 503, retry_after=1)
+
+        def handle_post(self):
             worker_routes = ("/claim", "/renew", "/finish")
             worker = None
             if self.path in worker_routes:
@@ -249,6 +270,11 @@ def worker_availability(pause_file, max_load):
     return "ready"
 
 
+def retry_delay(error):
+    value = (error.headers.get("Retry-After") or "").strip()
+    return min(5, max(1, int(value))) if value.isascii() and value.isdecimal() and len(value) <= 2 else 2
+
+
 def work_once(credentials, kinds, availability="ready"):
     job = request("/claim", {"kinds": kinds, "availability": availability},
                   credentials=credentials)["job"]
@@ -260,12 +286,17 @@ def work_once(credentials, kinds, availability="ready"):
         result = execute(job["kind"], source)
     except InvalidInput as error:
         failed, result = True, str(error)
-    try:
-        request("/finish", {"id": job["id"], "lease": job["lease"],
-                            "result": result, "failed": failed}, credentials=credentials)
-    except HTTPError as error:
-        if error.code != 409:
-            raise
+    completion = {"id": job["id"], "lease": job["lease"], "result": result, "failed": failed}
+    for attempt in range(3):
+        try:
+            request("/finish", completion, credentials=credentials)
+            break
+        except HTTPError as error:
+            if error.code == 409:
+                break
+            if error.code != 503 or attempt == 2:
+                raise
+            time.sleep(retry_delay(error))
     return True
 
 
@@ -394,7 +425,7 @@ def main():
             except HTTPError as error:
                 if args.once or error.code < 500:
                     raise
-                time.sleep(2)
+                time.sleep(retry_delay(error) if error.code == 503 else 2)
                 continue
             except (OSError, HTTPException):
                 if args.once:
