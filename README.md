@@ -127,6 +127,9 @@ uses a one-time worker invite; the pool owner token stays on the Mac.
    `SPAREGRID_DRILL_INVITE` repository secret and unpair the offline
    **Mac recovery drill worker** when finished.
 
+If preparation stops after creating a batch, cancel the unfinished batch
+labelled **synthetic recovery fixture** in the dashboard before trying again.
+
 The one-time pairing code is consumed by the workflow. The temporary Linux
 worker credential exists only in the runner process. This drill demonstrates
 recovery across a Mac and a hosted Linux VM; it is not a benchmark across

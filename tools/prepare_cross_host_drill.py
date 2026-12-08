@@ -34,6 +34,7 @@ def main():
         mac = request("/pair/redeem", {"name": "Mac recovery drill worker", "code": mac_code},
                       anonymous=True)
         worker_id = mac["id"]
+        mac = {**mac, "url": url}
 
         invite = request("/pair/create", {})["code"]
         task = {"kind": "checksum", "label": "synthetic recovery fixture",
@@ -52,10 +53,20 @@ def main():
         print(invite)
         print("The first lease expires after 20 seconds. Do not share the owner token.")
     except Exception:
+        cleanup_errors = []
         if batch_id:
-            request("/batches/" + batch_id + "/cancel", {})
+            try:
+                request("/batches/" + batch_id + "/cancel", {})
+            except Exception as error:
+                cleanup_errors.append("cancel batch: " + type(error).__name__)
         if worker_id:
-            request("/workers/" + worker_id + "/revoke", {})
+            try:
+                request("/workers/" + worker_id + "/revoke", {})
+            except Exception as error:
+                cleanup_errors.append("revoke worker: " + type(error).__name__)
+        if cleanup_errors:
+            print("Automatic cleanup was incomplete (" + "; ".join(cleanup_errors) +").",
+                  file=sys.stderr)
         raise
 
 
