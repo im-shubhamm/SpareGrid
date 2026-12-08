@@ -21,6 +21,11 @@ class ComputeQueue:
                 attempts INTEGER NOT NULL DEFAULT 0, result TEXT
             )""")
 
+            db.execute("""CREATE INDEX IF NOT EXISTS jobs_running_worker
+                ON jobs(worker, expires) WHERE state='running'""")
+            db.execute("""CREATE INDEX IF NOT EXISTS jobs_claimable
+                ON jobs(kind, state, expires) WHERE state IN ('queued', 'running')""")
+
             db.execute("""CREATE TABLE IF NOT EXISTS batches(
                 id TEXT PRIMARY KEY
             )""")
@@ -240,39 +245,61 @@ class ComputeQueue:
         ).fetchone():
             return None
         params = ",".join("?" for _ in kinds)
-        columns = "id,kind,input,attempts,worker" if include_payload else "id"
+        if not include_payload:
+            return db.execute(
+                f"""SELECT 1 FROM jobs WHERE kind IN ({params})
+                    AND state IN ('queued', 'running')
+                    AND (state='queued' OR expires<=?) LIMIT 1""", (*kinds, now),
+            ).fetchone()
         return db.execute(
-            f"""SELECT {columns} FROM jobs WHERE kind IN ({params})
+            f"""SELECT id,kind,input,attempts,worker FROM jobs WHERE kind IN ({params})
                 AND (state='queued' OR (state='running' AND expires<=?))
                 ORDER BY rowid LIMIT 1""", (*kinds, now),
         ).fetchone()
 
+    @staticmethod
+    def presence_due(db, worker, availability, kinds_json, now):
+        return not db.execute(
+            """SELECT 1 FROM worker_presence
+               WHERE worker=? AND last_seen>? AND availability=? AND kinds=?""",
+            (worker, now - 3, availability, kinds_json),
+        ).fetchone()
+
     def claim(self, worker, kinds, seconds=20, *, availability="ready"):
-        with self.transaction(write=False) as db:
-            candidate = availability == "ready" and self.claimable(db, worker, kinds, time.time())
-        # Presence is a write even on an idle poll. Keep it out of the read
-        # transaction and recheck eligibility under the writer lock.
-        with self.transaction() as db:
-            now = time.time()
-            if db.execute("SELECT 1 FROM revoked_workers WHERE worker=?", (worker,)).fetchone():
-                return None
-            db.execute("""INSERT INTO worker_presence(worker,last_seen,availability,kinds) VALUES(?,?,?,?)
-                ON CONFLICT(worker) DO UPDATE SET last_seen=excluded.last_seen,
-                availability=excluded.availability,kinds=excluded.kinds""",
-                       (worker, now, availability, json.dumps(sorted(set(kinds)))))
-            if not candidate:
-                return None
-            row = self.claimable(db, worker, kinds, now, include_payload=True)
-            if row is None:
-                return None
-            lease = uuid4().hex
-            db.execute("""UPDATE jobs SET state='running',worker=?,lease=?,expires=?,
-                          attempts=attempts+1 WHERE id=?""",
-                       (worker, lease, now + seconds, row["id"]))
-            self.event(db, row["id"], "reassigned" if row["attempts"] else "claimed",
-                       worker, row["worker"])
-            return {"id": row["id"], "kind": row["kind"], "input": json.loads(row["input"]),
-                    "lease": lease, "attempt": row["attempts"] + 1}
+        kinds_json = json.dumps(sorted(set(kinds)))
+        with closing(self.connect()) as db:
+            with db:
+                db.execute("BEGIN")
+                now = time.time()
+                candidate = availability == "ready" and self.claimable(db, worker, kinds, now)
+                if not candidate and not self.presence_due(db, worker, availability, kinds_json, now):
+                    return None
+
+            # Reuse the connection, but release the read snapshot before
+            # acquiring the writer lock. Job eligibility can change meanwhile.
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                now = time.time()
+                if db.execute("SELECT 1 FROM revoked_workers WHERE worker=?", (worker,)).fetchone():
+                    return None
+                if self.presence_due(db, worker, availability, kinds_json, now):
+                    db.execute("""INSERT INTO worker_presence(worker,last_seen,availability,kinds)
+                        VALUES(?,?,?,?) ON CONFLICT(worker) DO UPDATE SET
+                        last_seen=excluded.last_seen,availability=excluded.availability,kinds=excluded.kinds""",
+                               (worker, now, availability, kinds_json))
+                if not candidate:
+                    return None
+                row = self.claimable(db, worker, kinds, now, include_payload=True)
+                if row is None:
+                    return None
+                lease = uuid4().hex
+                db.execute("""UPDATE jobs SET state='running',worker=?,lease=?,expires=?,
+                              attempts=attempts+1 WHERE id=?""",
+                           (worker, lease, now + seconds, row["id"]))
+                self.event(db, row["id"], "reassigned" if row["attempts"] else "claimed",
+                           worker, row["worker"])
+                return {"id": row["id"], "kind": row["kind"], "input": json.loads(row["input"]),
+                        "lease": lease, "attempt": row["attempts"] + 1}
 
     def renew(self, job, worker, lease, seconds=20):
         with self.transaction() as db:
