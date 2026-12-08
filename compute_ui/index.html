@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpareGrid</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><strong>SpareGrid</strong><span id="connection">Pool locked</span></header>
+<main>
+<section class="intro">
+  <h1>Put spare computers to work</h1>
+  <p>Pair workers, share a batch, and watch tasks move across the pool.</p>
+  <form id="unlock"><label for="token">Pool owner token</label><p id="pool-scope" class="hint"></p><div><input id="token" type="password" required autocomplete="off"><button>Connect</button></div></form>
+  <p id="notice" role="status"></p>
+</section>
+<div id="workspace" hidden>
+  <section class="panel map">
+    <div class="bar"><h2>Live pool</h2><span id="totals"></span><button class="secondary" id="replay" type="button" disabled>Replay batch activity</button></div>
+    <canvas id="pool-map" tabindex="0" aria-label="Interactive 3D map of the queue and connected workers. Use arrow keys to rotate."></canvas>
+    <p class="hint">Drag or use the arrow keys to rotate. Select a worker to see its task.</p>
+    <p id="map-event" class="hint" role="status"></p>
+  </section>
+  <div class="columns">
+    <section class="panel">
+      <h2>Workers</h2><div id="workers"></div>
+      <button class="secondary" id="revoke" type="button" hidden>Unpair selected worker</button><p id="worker-note" class="hint" role="status"></p>
+      <button id="invite" type="button">Create worker invite</button>
+      <button id="worker-download" type="button">Download Mac worker</button>
+      <p id="invite-info" class="hint"></p>
+    </section>
+    <section class="panel">
+      <h2>Submit a batch</h2>
+      <form id="submit">
+        <label>Task type<select id="kind"><option value="thumbnail">Image thumbnails</option><option value="checksum">File checksums</option><option value="compress">File compression</option><option value="c-build">Compile C for Linux</option><option value="c-project">Build C project ZIP</option></select></label>
+        <label>Files<input id="files" type="file" multiple required></label>
+        <p class="hint">Up to 64 files and 11 MiB total.</p>
+        <button>Queue batch</button>
+        <p id="submit-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+  <section class="panel">
+    <div class="bar"><h2>Batch results</h2><div><button class="secondary" id="cancel" type="button" hidden>Cancel unfinished tasks</button> <button id="retry" type="button" hidden>Retry failed files</button> <button id="export" type="button" disabled>Download ZIP</button></div></div>
+    <label for="batches">Recent batches</label><select id="batches"></select>
+    <p id="batch-note" class="hint"></p>
+    <div id="tasks"></div>
+    <details id="activity" hidden><summary>Task activity</summary><ol id="events"></ol></details>
+  </section>
+</div>
+</main>
+</body>
+</html>

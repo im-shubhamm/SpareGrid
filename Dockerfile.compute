@@ -1,0 +1,10 @@
+FROM python:3.13-slim
+WORKDIR /app
+COPY compute_api.py compute_queue.py compute_workloads.py protocol.py ./
+COPY Dockerfile.compiler compiler-entry.sh ./
+COPY compute_ui ./compute_ui
+COPY worker_bundle ./worker_bundle
+RUN mkdir /data && chown 65532 /data
+USER 65532
+ENV BIND=0.0.0.0 SPAREGRID_DB=/data/compute.db
+CMD ["python", "compute_api.py", "serve"]

@@ -1,0 +1,28 @@
+:root{color-scheme:dark;--bg:#101420;--panel:#191e2e;--line:#343c52;--text:#f1f4fe;--muted:#aab5cd;--accent:#9ef3d0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header{padding:1rem 6vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+header strong{font-size:1.4rem;color:var(--accent)}header span,.hint,.intro p{color:var(--muted)}
+main{max-width:1050px;margin:auto;padding:2rem 1rem}
+h1{font-size:clamp(2rem,5vw,3.3rem);margin:0;letter-spacing:-.04em}h2{font-size:1.15rem;margin:0 0 .6rem}
+.intro p{margin:.4rem 0 1rem}#unlock div,.bar{display:flex;gap:.6rem;justify-content:space-between;align-items:center}
+#unlock div{max-width:30rem}label{display:block;margin:.7rem 0}
+input,select,button{font:inherit;border-radius:.5rem;padding:.6rem .75rem;border:1px solid var(--line)}
+input,select{min-width:0;width:100%;color:var(--text);background:var(--bg)}
+button{cursor:pointer;background:var(--accent);color:#14241f;border-color:transparent;font-weight:650}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);padding:1rem;border-radius:.9rem;margin-top:1rem;min-width:0}
+.bar h2{margin:0}.bar span,.hint{font-size:.9rem}.map{background:radial-gradient(ellipse at center,#253351,var(--panel))}
+canvas{display:block;width:100%;height:clamp(240px,40vw,390px);touch-action:none;cursor:grab}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.worker,.task{display:flex;justify-content:space-between;gap:.75rem;align-items:center;border-top:1px solid var(--line);padding:.55rem 0;overflow-wrap:anywhere}
+.worker button{background:transparent;color:var(--text);border-color:var(--line);text-align:left}
+.worker button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.entry-status{color:var(--muted);font-size:.9rem}#notice{min-height:1.5rem}
+#invite-info{overflow-wrap:anywhere}#workers{margin-bottom:.85rem}
+@media(max-width:650px){.columns{grid-template-columns:1fr;gap:0}.bar{flex-wrap:wrap}}
+#activity{margin-top:.9rem}
+#activity summary{cursor:pointer;color:var(--accent)}
+#events{font-size:.9rem;color:var(--muted);max-height:18rem;overflow:auto}
+.worker-capabilities{display:block;color:var(--muted);font-size:.78rem;margin-top:.2rem}
+button.secondary{background:transparent;color:var(--text);border-color:var(--line)}

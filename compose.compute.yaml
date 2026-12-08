@@ -1,0 +1,15 @@
+name: sparegrid
+services:
+  coordinator:
+    build:
+      context: .
+      dockerfile: Dockerfile.compute
+    environment:
+      SPAREGRID_OWNER_TOKEN: ${SPAREGRID_OWNER_TOKEN:-}
+      SPAREGRID_OWNER_TOKEN_SHA256: ${SPAREGRID_OWNER_TOKEN_SHA256:-}
+    ports:
+      - "127.0.0.1:8099:8000"
+    volumes:
+      - compute-data:/data
+volumes:
+  compute-data:

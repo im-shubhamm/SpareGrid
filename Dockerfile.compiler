@@ -1,0 +1,5 @@
+FROM gcc:14-bookworm
+COPY compiler-entry.sh /usr/local/bin/sparegrid-compile
+USER 65534:65534
+WORKDIR /work
+ENTRYPOINT ["/bin/bash", "/usr/local/bin/sparegrid-compile"]

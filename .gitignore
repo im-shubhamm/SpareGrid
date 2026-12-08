@@ -1,0 +1,11 @@
+__pycache__/
+dist/
+.env
+.env.*
+.sparegrid-worker.json
+.sparegrid-worker.paused
+.sparegrid-local/
+*.db
+*.db-*
+*.pem
+*.key

@@ -1,0 +1,8 @@
+.git
+.env*
+.sparegrid*
+**/__pycache__
+*.db*
+*.pem
+*.key
+dist/

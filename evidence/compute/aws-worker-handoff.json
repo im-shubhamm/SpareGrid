@@ -1,0 +1,326 @@
+{
+  "batch": {
+    "id": "1d18186539cd4425af128b4ffcc51131",
+    "counts": {
+      "queued": 0,
+      "running": 0,
+      "complete": 12,
+      "failed": 0
+    },
+    "tasks": [
+      {
+        "id": "7888b8eaf6df41c682bcb8b3ef50c1f1",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 2,
+        "label": "sample-00.txt",
+        "result": null
+      },
+      {
+        "id": "5b4ffa447d52440b92342a7ded9f945a",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 1,
+        "label": "sample-01.txt",
+        "result": null
+      },
+      {
+        "id": "c9431f4f82e34acfb0ee41d7427e7327",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-02.txt",
+        "result": null
+      },
+      {
+        "id": "3dacdd7cd28148ea8f3e01cc4b4bb5dd",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 1,
+        "label": "sample-03.txt",
+        "result": null
+      },
+      {
+        "id": "aacc3a3b529c4bd5a901c904b5894138",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-04.txt",
+        "result": null
+      },
+      {
+        "id": "440f336e92324d219ff44e074209c2d9",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 1,
+        "label": "sample-05.txt",
+        "result": null
+      },
+      {
+        "id": "7c956b5712c049618536e938d705b9d7",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-06.txt",
+        "result": null
+      },
+      {
+        "id": "455e7f1a30f846a4a638db35f7a990dd",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-07.txt",
+        "result": null
+      },
+      {
+        "id": "163656dbfcc44bd8b59b236fedd0c2c7",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 1,
+        "label": "sample-08.txt",
+        "result": null
+      },
+      {
+        "id": "9e0dd710f42a446e93daa26febea1875",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "648a039859b64f7ca94c8c985ead0b7d",
+        "attempts": 1,
+        "label": "sample-09.txt",
+        "result": null
+      },
+      {
+        "id": "fd9339a0a910461f97aae7caae0d7e2b",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-10.txt",
+        "result": null
+      },
+      {
+        "id": "75681748fc364c6dbb25cb2c3d52be77",
+        "kind": "checksum",
+        "state": "complete",
+        "worker": "560a302c8f0345eca2a69f2914f4562d",
+        "attempts": 1,
+        "label": "sample-11.txt",
+        "result": null
+      }
+    ],
+    "events": [
+      {
+        "sequence": 27,
+        "kind": "complete",
+        "created": 1796712166.4715676,
+        "label": "sample-00.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 26,
+        "kind": "reassigned",
+        "created": 1796712166.2958925,
+        "label": "sample-00.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": "Mac staging slot A"
+      },
+      {
+        "sequence": 25,
+        "kind": "complete",
+        "created": 1796712148.9959714,
+        "label": "sample-11.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 24,
+        "kind": "claimed",
+        "created": 1796712148.8419058,
+        "label": "sample-11.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 23,
+        "kind": "complete",
+        "created": 1796712148.6625202,
+        "label": "sample-09.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 22,
+        "kind": "complete",
+        "created": 1796712148.65754,
+        "label": "sample-10.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 21,
+        "kind": "claimed",
+        "created": 1796712148.4922307,
+        "label": "sample-10.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 20,
+        "kind": "claimed",
+        "created": 1796712148.4838169,
+        "label": "sample-09.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 19,
+        "kind": "complete",
+        "created": 1796712148.29613,
+        "label": "sample-08.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 18,
+        "kind": "complete",
+        "created": 1796712148.2650917,
+        "label": "sample-07.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 17,
+        "kind": "claimed",
+        "created": 1796712148.1027644,
+        "label": "sample-08.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 16,
+        "kind": "claimed",
+        "created": 1796712148.084193,
+        "label": "sample-07.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 15,
+        "kind": "complete",
+        "created": 1796712147.901967,
+        "label": "sample-06.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 14,
+        "kind": "complete",
+        "created": 1796712147.8870866,
+        "label": "sample-05.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 13,
+        "kind": "claimed",
+        "created": 1796712147.716022,
+        "label": "sample-06.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 12,
+        "kind": "claimed",
+        "created": 1796712147.7075205,
+        "label": "sample-05.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 11,
+        "kind": "complete",
+        "created": 1796712147.53615,
+        "label": "sample-04.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 10,
+        "kind": "claimed",
+        "created": 1796712147.3457005,
+        "label": "sample-04.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 9,
+        "kind": "complete",
+        "created": 1796712146.510742,
+        "label": "sample-03.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 8,
+        "kind": "claimed",
+        "created": 1796712146.318223,
+        "label": "sample-03.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 7,
+        "kind": "complete",
+        "created": 1796712146.1243107,
+        "label": "sample-02.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 6,
+        "kind": "complete",
+        "created": 1796712146.1177218,
+        "label": "sample-01.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 5,
+        "kind": "claimed",
+        "created": 1796712145.9309747,
+        "label": "sample-02.txt",
+        "worker": "Mac staging slot C",
+        "previous_worker": null
+      },
+      {
+        "sequence": 4,
+        "kind": "claimed",
+        "created": 1796712145.927415,
+        "label": "sample-01.txt",
+        "worker": "Mac staging slot B",
+        "previous_worker": null
+      },
+      {
+        "sequence": 3,
+        "kind": "claimed",
+        "created": 1796712145.728661,
+        "label": "sample-00.txt",
+        "worker": "Mac staging slot A",
+        "previous_worker": null
+      }
+    ]
+  },
+  "verified_outputs": 12,
+  "stale_result_status": 409,
+  "physical_worker_hosts": 1
+}

@@ -1,0 +1,296 @@
+"""Persistent job leases for the SpareGrid compute coordinator."""
+import hashlib
+import json
+import secrets
+import sqlite3
+import time
+from contextlib import contextmanager
+from uuid import uuid4
+
+
+class ComputeQueue:
+    def __init__(self, path):
+        self.path = path
+        with self.transaction() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS jobs(
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, input TEXT NOT NULL,
+                state TEXT NOT NULL, worker TEXT, lease TEXT, expires REAL,
+                attempts INTEGER NOT NULL DEFAULT 0, result TEXT
+            )""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS batches(
+                id TEXT PRIMARY KEY
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS batch_tasks(
+                batch TEXT NOT NULL, position INTEGER NOT NULL,
+                job TEXT NOT NULL UNIQUE, label TEXT NOT NULL,
+                PRIMARY KEY(batch, position)
+            )""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS batch_retries(
+                original TEXT PRIMARY KEY, replacement TEXT NOT NULL UNIQUE
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS pairing_codes(
+                digest TEXT PRIMARY KEY, expires REAL NOT NULL
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS compute_workers(
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT NOT NULL UNIQUE
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS revoked_workers(
+                worker TEXT PRIMARY KEY, revoked_at REAL NOT NULL
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS worker_presence(
+                worker TEXT PRIMARY KEY, last_seen REAL NOT NULL,
+                availability TEXT NOT NULL DEFAULT 'ready', kinds TEXT NOT NULL DEFAULT '[]'
+            )""")
+
+            presence_columns = {column["name"] for column in db.execute("PRAGMA table_info(worker_presence)")}
+            if "availability" not in presence_columns:
+                db.execute("ALTER TABLE worker_presence ADD COLUMN availability TEXT NOT NULL DEFAULT 'ready'")
+            if "kinds" not in presence_columns:
+                db.execute("ALTER TABLE worker_presence ADD COLUMN kinds TEXT NOT NULL DEFAULT '[]'")
+            db.execute("""CREATE TABLE IF NOT EXISTS task_events(
+                sequence INTEGER PRIMARY KEY, job TEXT NOT NULL, kind TEXT NOT NULL,
+                worker TEXT NOT NULL, previous_worker TEXT, created REAL NOT NULL
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS task_events_job ON task_events(job, sequence)")
+
+    @staticmethod
+    def event(db, job, kind, worker, previous_worker=None):
+        db.execute("""INSERT INTO task_events(job,kind,worker,previous_worker,created)
+                      VALUES(?,?,?,?,?)""", (job, kind, worker, previous_worker, time.time()))
+
+    @staticmethod
+    def digest(secret):
+        return hashlib.sha256(secret.encode()).hexdigest()
+
+    def create_pairing_code(self):
+        code = secrets.token_urlsafe(24)
+        with self.transaction() as db:
+            now = time.time()
+            db.execute("DELETE FROM pairing_codes WHERE expires<=?", (now,))
+            db.execute("INSERT INTO pairing_codes VALUES(?,?)", (self.digest(code), now + 600))
+        return code
+
+    def pair_worker(self, code, name):
+        with self.transaction() as db:
+            deleted = db.execute("DELETE FROM pairing_codes WHERE digest=? AND expires>?",
+                                 (self.digest(code), time.time())).rowcount
+            if not deleted:
+                return None
+            worker, token = uuid4().hex, secrets.token_urlsafe(32)
+            db.execute("INSERT INTO compute_workers VALUES(?,?,?)",
+                       (worker, name, self.digest(token)))
+        return {"id": worker, "name": name, "token": token}
+
+    def authenticate_worker(self, token):
+        with self.transaction() as db:
+            row = db.execute("""SELECT id FROM compute_workers
+                 WHERE digest=? AND id NOT IN (SELECT worker FROM revoked_workers)""",
+                             (self.digest(token),)).fetchone()
+        return row["id"] if row else None
+
+    def revoke_worker(self, worker):
+        with self.transaction() as db:
+            if not db.execute("SELECT 1 FROM compute_workers WHERE id=?", (worker,)).fetchone():
+                return False
+            now = time.time()
+            if db.execute("INSERT OR IGNORE INTO revoked_workers VALUES(?,?)",
+                          (worker, now)).rowcount:
+                db.execute("""UPDATE jobs SET expires=?
+                    WHERE worker=? AND state='running' AND expires>?""", (now, worker, now))
+            return True
+
+    @contextmanager
+    def transaction(self):
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        try:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                yield db
+        finally:
+            db.close()
+
+    def submit(self, kind, payload):
+        job = uuid4().hex
+        with self.transaction() as db:
+            db.execute("INSERT INTO jobs(id,kind,input,state) VALUES(?,?,?,'queued')",
+                       (job, kind, json.dumps(payload)))
+        return job
+
+    def submit_batch(self, tasks):
+        with self.transaction() as db:
+            return self.insert_batch(db, tasks)
+
+    @staticmethod
+    def insert_batch(db, tasks):
+        batch = uuid4().hex
+        db.execute("INSERT INTO batches(id) VALUES(?)", (batch,))
+        for position, task in enumerate(tasks):
+            job = uuid4().hex
+            db.execute("INSERT INTO jobs(id,kind,input,state) VALUES(?,?,?,'queued')",
+                       (job, task["kind"], json.dumps(task["input"])))
+            db.execute("INSERT INTO batch_tasks VALUES(?,?,?,?)",
+                       (batch, position, job, task["label"]))
+        return batch
+
+    def cancel_batch(self, batch):
+        with self.transaction() as db:
+            if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
+                return None
+            pending = db.execute("""SELECT j.id,j.worker
+                FROM batch_tasks t JOIN jobs j ON j.id=t.job
+                WHERE t.batch=? AND j.state IN ('queued','running')""", (batch,)).fetchall()
+            for task in pending:
+                db.execute("""UPDATE jobs SET state='cancelled',lease=NULL,expires=NULL
+                    WHERE id=?""", (task["id"],))
+                self.event(db, task["id"], "cancelled", "Pool owner", task["worker"])
+            return len(pending)
+
+    def retry_failed(self, batch):
+        with self.transaction() as db:
+            previous = db.execute(
+                "SELECT replacement FROM batch_retries WHERE original=?", (batch,)
+            ).fetchone()
+            if previous:
+                return previous["replacement"]
+            if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
+                return None
+            rows = db.execute("""SELECT j.kind,j.input,j.state,t.label
+                FROM batch_tasks t JOIN jobs j ON j.id=t.job
+                WHERE t.batch=? ORDER BY t.position""", (batch,)).fetchall()
+            if any(row["state"] not in ("complete", "failed", "cancelled") for row in rows):
+                raise ValueError("Wait for this batch to finish before retrying failed tasks.")
+            tasks = [{"kind": r["kind"], "input": json.loads(r["input"]), "label": r["label"]}
+                     for r in rows if r["state"] == "failed"]
+            if not tasks:
+                raise ValueError("This batch has no failed tasks to retry.")
+            replacement = self.insert_batch(db, tasks)
+            db.execute("INSERT INTO batch_retries VALUES(?,?)", (batch, replacement))
+            return replacement
+
+    def get_batch(self, batch):
+        with self.transaction() as db:
+            if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
+                return None
+            rows = db.execute("""SELECT jobs.id,kind,state,worker,attempts,expires,label,
+                CASE WHEN state='failed' THEN result END AS result
+                FROM batch_tasks JOIN jobs ON jobs.id=batch_tasks.job
+                WHERE batch=? ORDER BY position""", (batch,)).fetchall()
+            retry = db.execute("SELECT replacement FROM batch_retries WHERE original=?", (batch,)).fetchone()
+            original = db.execute("SELECT original FROM batch_retries WHERE replacement=?", (batch,)).fetchone()
+            events = db.execute("""SELECT e.sequence,e.kind,e.created,t.label,e.worker AS worker_id,
+                 e.previous_worker AS previous_worker_id,
+                 COALESCE(w.name,e.worker) AS worker,
+                 COALESCE(prior.name,e.previous_worker) AS previous_worker
+                 FROM batch_tasks t JOIN task_events e ON e.job=t.job
+                 LEFT JOIN compute_workers w ON w.id=e.worker
+                 LEFT JOIN compute_workers prior ON prior.id=e.previous_worker
+                 WHERE t.batch=? ORDER BY e.sequence DESC LIMIT 120""", (batch,)).fetchall()
+        now = time.time()
+        counts = {"queued": 0, "running": 0, "complete": 0, "failed": 0, "cancelled": 0}
+        tasks = []
+        for row in rows:
+            task = self.report(row, now)
+            counts[task["state"]] += 1
+            tasks.append(task)
+        return {"id": batch, "counts": counts, "tasks": tasks,
+                "events": [dict(event) for event in events],
+                "retry_batch": retry["replacement"] if retry else None,
+                "retry_of": original["original"] if original else None}
+
+    def overview(self):
+        now = time.time()
+        with self.transaction() as db:
+            counts = {"queued": 0, "running": 0, "complete": 0, "failed": 0, "cancelled": 0}
+            for row in db.execute("""SELECT CASE WHEN state='running' AND expires<=?
+                    THEN 'queued' ELSE state END AS bucket, COUNT(*) AS size
+                    FROM jobs GROUP BY bucket""", (now,)):
+                counts[row["bucket"]] = row["size"]
+            workers = [dict(row) for row in db.execute("""SELECT w.id,w.name,
+                CASE WHEN r.worker IS NOT NULL THEN 'revoked'
+                     WHEN j.id IS NOT NULL THEN 'busy'
+                     WHEN p.last_seen>? THEN p.availability ELSE 'offline' END AS state,
+                j.id AS job,j.kind,COALESCE(p.kinds,'[]') AS kinds
+                FROM compute_workers w LEFT JOIN worker_presence p ON p.worker=w.id
+                LEFT JOIN revoked_workers r ON r.worker=w.id
+                LEFT JOIN jobs j ON j.worker=w.id AND j.state='running' AND j.expires>?
+                ORDER BY w.rowid""", (now - 8, now))]
+            batches = [row["id"] for row in db.execute(
+                "SELECT id FROM batches ORDER BY rowid DESC LIMIT 16")]
+        for worker in workers:
+            worker["kinds"] = json.loads(worker["kinds"])
+        return {"counts": counts, "workers": workers, "batches": batches}
+
+    def claim(self, worker, kinds, seconds=20, *, availability="ready"):
+        with self.transaction() as db:
+            now = time.time()
+            if db.execute("SELECT 1 FROM revoked_workers WHERE worker=?", (worker,)).fetchone():
+                return None
+            db.execute("""INSERT INTO worker_presence(worker,last_seen,availability,kinds) VALUES(?,?,?,?)
+                ON CONFLICT(worker) DO UPDATE SET last_seen=excluded.last_seen,
+                availability=excluded.availability,kinds=excluded.kinds""",
+                       (worker, now, availability, json.dumps(sorted(set(kinds)))))
+            if not kinds or availability != "ready":
+                return None
+            if db.execute("SELECT 1 FROM jobs WHERE worker=? AND state='running' AND expires>?",
+                          (worker, now)).fetchone():
+                return None
+            params = ",".join("?" for _ in kinds)
+            row = db.execute(
+                f"""SELECT id,kind,input,attempts,worker FROM jobs
+                    WHERE kind IN ({params}) AND
+                    (state='queued' OR (state='running' AND expires<=?))
+                    ORDER BY rowid LIMIT 1""", (*kinds, now),
+            ).fetchone()
+            if row is None:
+                return None
+            lease = uuid4().hex
+            db.execute("""UPDATE jobs SET state='running',worker=?,lease=?,expires=?,
+                          attempts=attempts+1 WHERE id=?""",
+                       (worker, lease, now + seconds, row["id"]))
+            self.event(db, row["id"], "reassigned" if row["attempts"] else "claimed",
+                       worker, row["worker"])
+            return {"id": row["id"], "kind": row["kind"], "input": json.loads(row["input"]),
+                    "lease": lease, "attempt": row["attempts"] + 1}
+
+    def renew(self, job, worker, lease, seconds=20):
+        with self.transaction() as db:
+            now = time.time()
+            return db.execute("""UPDATE jobs SET expires=?
+                WHERE id=? AND worker=? AND lease=? AND state='running' AND expires>?""",
+                (now + seconds, job, worker, lease, now)).rowcount == 1
+
+    def finish(self, job, worker, lease, result, *, failed=False):
+        with self.transaction() as db:
+            encoded = json.dumps(result, sort_keys=True)
+            state = "failed" if failed else "complete"
+            updated = db.execute("""UPDATE jobs SET state=?,result=?
+                WHERE id=? AND worker=? AND lease=? AND state='running' AND expires>?""",
+                (state, encoded, job, worker, lease, time.time())).rowcount
+            if updated:
+                self.event(db, job, state, worker)
+                return True
+            # A worker can retry a completion if the first HTTP reply was lost.
+            return db.execute("""SELECT 1 FROM jobs
+                WHERE id=? AND worker=? AND lease=? AND state=? AND result=?""",
+                (job, worker, lease, state, encoded)).fetchone() is not None
+
+    def get(self, job):
+        with self.transaction() as db:
+            row = db.execute("""SELECT id,kind,state,worker,attempts,result,expires
+                                FROM jobs WHERE id=?""", (job,)).fetchone()
+        if row is None:
+            return None
+        return self.report(row, time.time())
+
+    @staticmethod
+    def report(row, now):
+        report = dict(row)
+        expires = report.pop("expires")
+        if report["state"] == "running" and expires <= now:
+            report.update(state="queued", worker=None)
+        if report.get("result") is not None:
+            report["result"] = json.loads(report["result"])
+        return report
