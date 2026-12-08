@@ -103,7 +103,8 @@ coordinator to a GitHub-hosted Linux runner after a Mac-held lease expires. It
 uses a one-time worker invite; the pool owner token stays on the Mac.
 
 1. Confirm the coordinator is reachable over HTTPS. Pause other workers and
-   finish or cancel queued and running tasks in the pool.
+   finish or cancel unrelated queued and running tasks in the pool. The setup
+   helper can reuse the single synthetic fixture batch from an interrupted run.
 2. In a Mac terminal, set `SPAREGRID_URL` to the coordinator URL. Enter the
    owner token without echoing it, then prepare the fixture:
 

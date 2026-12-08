@@ -20,15 +20,26 @@ def main():
 
     pool = request("/pool")
     counts = pool["counts"]
-    if counts.get("queued", 0) or counts.get("running", 0):
-        raise SystemExit("Drain queued and running tasks before preparing this isolated drill.")
+    if counts.get("running", 0) or counts.get("queued", 0) > 1:
+        raise SystemExit("Drain other queued and running tasks before preparing this isolated drill.")
     active = [worker.get("name", "worker") for worker in pool["workers"]
               if worker["state"] in ("ready", "busy")]
     if active:
         raise SystemExit("Pause active workers before preparing the drill: " + ", ".join(active))
 
+    fixture_batches = []
+    if counts.get("queued", 0):
+        for candidate in pool["batches"]:
+            batch = request("/batches/" + candidate)
+            if (len(batch["tasks"]) == 1
+                    and batch["tasks"][0]["label"] == "synthetic recovery fixture"
+                    and batch["tasks"][0]["kind"] == "checksum"
+                    and batch["tasks"][0]["state"] == "queued"):
+                fixture_batches.append((candidate, batch["tasks"][0]["id"]))
+        if len(fixture_batches) != 1:
+            raise SystemExit("The only queued task must be the single synthetic recovery fixture batch.")
+
     worker_id = None
-    batch_id = None
     try:
         mac_code = request("/pair/create", {})["code"]
         mac = request("/pair/redeem", {"name": "Mac recovery drill worker", "code": mac_code},
@@ -37,12 +48,15 @@ def main():
         mac = {**mac, "url": url}
 
         invite = request("/pair/create", {})["code"]
-        task = {"kind": "checksum", "label": "synthetic recovery fixture",
-                "input": base64.b64encode(FIXTURE).decode("ascii")}
-        batch_id = request("/batches", {"tasks": [task]})["id"]
+        if fixture_batches:
+            batch_id, expected_job = fixture_batches[0]
+        else:
+            task = {"kind": "checksum", "label": "synthetic recovery fixture",
+                    "input": base64.b64encode(FIXTURE).decode("ascii")}
+            batch_id = request("/batches", {"tasks": [task]})["id"]
+            expected_job = request("/batches/" + batch_id)["tasks"][0]["id"]
         claimed = request("/claim", {"kinds": ["checksum"]}, credentials=mac)["job"]
-        if (not claimed or claimed["attempt"] != 1 or claimed["id"] not in
-                {row["id"] for row in request("/batches/" + batch_id)["tasks"]}):
+        if (not claimed or claimed["attempt"] != 1 or claimed["id"] != expected_job):
             raise RuntimeError("The Mac drill worker did not claim the synthetic fixture.")
 
         print("Drill prepared. Start the GitHub Actions workflow within 10 minutes.")
