@@ -117,6 +117,12 @@ def one(seed, out):
         rng.shuffle(old)
         killed, paused = old
         try:
+            running = [start(w,f"worker-{i}","loop") for i,w in enumerate(identities[2:],2)]
+            for proc,marker in running:
+                until(marker.is_file)
+            loops = [proc for proc,_ in running]
+            if any(proc.poll() is not None for _,proc,_,_ in old):
+                raise RuntimeError("Fault victim exited before the concurrent workload started")
             for worker,proc,marker,token in old:
                 time.sleep(rng.uniform(.01,.04))
                 if proc is killed[1]:
@@ -129,7 +135,6 @@ def one(seed, out):
                     if not os.WIFSTOPPED(status):
                         raise RuntimeError("Expected SIGSTOP")
                     faults["injected_worker_pauses"]+=1
-            loops = [start(w,f"worker-{i}","loop")[0] for i,w in enumerate(identities[2:],2)]
             loops.append(start(killed[0],"restarted","loop")[0])
             faults["worker_restarts"] += 1
             for worker,_,_,token in old:
