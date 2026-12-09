@@ -1,0 +1,107 @@
+# SpareGrid failure model and design
+
+This document describes the coordinator and worker behavior at
+`7e2540f42a23e189eec750fe7725d13d801099e9`. Future changes are proposed
+separately. The regression suite runs with `python3 tools/run_tests.py`.
+It uses temporary loopback HTTP servers and SQLite databases.
+
+## Components and messages
+
+| Component | Responsibility |
+|---|---|
+| Owner CLI and dashboard | Submit tasks and batches, issue one-time invites, read status, cancel unfinished tasks, and revoke workers. |
+| Coordinator | Authenticate requests, assign leases, accept results, and return status. One threaded HTTP process serves the pool. |
+| SQLite | Store jobs, worker credentials and presence, leases, attempts, results, and activity events. Writes are transactional. |
+| Worker CLI | Pair, poll for supported task kinds, compute on the worker, and submit a result or failure. |
+
+1. The owner submits task inputs. A batch and its task links commit in one
+   transaction. A worker redeems an invite for a worker credential.
+2. A worker calls `/claim` with its supported kinds and availability. The
+   coordinator checks eligibility, then rechecks it under the writer lock
+   before assigning a lease. The assignment, attempt increment, and
+   activity event commit together. A worker with an unexpired claim does
+   not receive another task.
+3. Polling also updates presence. Unchanged presence is refreshed at most
+   once every three seconds. A pause or capability change is eligible to
+   update on the next request. A local pause takes effect at the next poll
+   and leaves work already in progress alone.
+4. The coordinator provides `/renew` for the current worker and lease
+   before expiry. The stock worker does not call it during computation.
+   There is no periodic heartbeat during a task or maximum renewal budget.
+5. The worker calls `/finish` with the job ID, lease ID, and outcome. The
+   coordinator atomically checks the active lease and stores the outcome
+   with its terminal event. An identical accepted completion replay
+   returns success without another event. Other stale completions get
+   HTTP 409 when the worker remains authorized.
+6. Expired work becomes eligible on a later compatible claim. There is no
+   background process that rewrites expired rows. Status reports an expired
+   running task as queued. Unpair revokes the credential and expires the
+   worker's active leases in one transaction. Requests authenticated after
+   revocation get HTTP 401. Task assignment rechecks revocation under the
+   writer lock, and the expired lease prevents a late finish or renewal.
+
+## Failure model
+
+| Fault | Current behavior and limits |
+|---|---|
+| Worker crash or slow worker | A compatible worker can reclaim after expiry. The first worker may keep executing if merely slow, but its expired lease cannot commit. |
+| Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A lost claim reply can delay work until expiry. The worker retries the same completion on HTTP 503; other transport errors return it to polling. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
+| Worker partition | The worker cannot reach the coordinator. Its lease can expire and be reassigned. Upon healing, a stale finish cannot overwrite the accepted result. The worker may keep computing during the partition. |
+| Coordinator process crash and restart | The design persists assignments, results, and deadlines in SQLite. A restart on the same healthy database can use persisted state and deadlines. Crash-at-each-write-boundary behavior remains to be measured. |
+| Database loss, disk corruption, host power loss | No replicas or failover coordinator exist. WAL and synchronous NORMAL support process-crash recovery, but an acknowledged transaction can be lost after power loss or OS crash. No zero-loss promise applies to those faults. |
+| Byzantine workers, clock attacks, multiple coordinators | Outside the supported model. Paired workers are trusted to return correct results. Coordinator wall-clock jumps can shift lease behavior. A second coordinator against the same or a copied database is outside the deployment model. |
+
+## Guarantees and liveness
+
+- **At most one accepted terminal outcome per task.** The conditional update
+  requires the running state, current worker and lease, and a future
+  deadline. The terminal event is part of the same transaction. Identical
+  replies can return success more than once, with one stored outcome and one
+  event. The same work may execute multiple times.
+- **Retryable execution.** A committed, nonterminal task remains eligible
+  for an attempt after expiry or revocation. Under a reachable coordinator,
+  a healthy retained database, continued polling by compatible workers,
+  and enough time for a successful attempt, it can complete. Cancellation,
+  permanent workload failure, sustained resource exhaustion, and repeated
+  disruption fall outside that liveness statement. Submission itself has
+  no idempotency key.
+- **Tasks longer than the lease.** The stock deadline is 20 seconds. The
+  stock worker does not renew it, so its finish can receive HTTP 409 even
+  if nobody has reclaimed the task yet. Repeated attempts may also exceed
+  the lease and never finish. Lease validation fences writes to the
+  coordinator, not any external side effects performed by a worker.
+
+## Clock authority
+
+The coordinator uses its own wall clock (`time.time()`) for lease
+decisions. Worker requests never supply a lease timestamp. Persisted wall
+clock deadlines can survive process restarts and are sensitive to host
+clock corrections.
+
+| Where time is used | Purpose |
+|---|---|
+| Invite creation and redemption | Delete expired invites, set invite expiry, and accept only an unexpired one-time code. |
+| Claim read probe and assignment | Compare active and expired leases, timestamp presence, and set the new deadline. The writer uses a fresh time after acquiring its transaction. |
+| Presence refresh and dashboard overview | Throttle unchanged presence updates and mark workers offline after eight seconds without a recent update. |
+| Renewal, finish, and revocation | Check lease validity and extend it, fence terminal updates, or record revocation and expire held leases. |
+| Status reporting | Render expired running tasks as queued and exclude expired leases from busy-worker summaries. |
+| Task activity writes | Timestamp claim, reassignment, cancellation, and terminal events. Event sequence identifies insertion order. |
+| Worker sleeps and load checks | Pace polling, backoff, and availability. These affect when the worker asks for work, never whether a lease is valid. |
+
+## Known limitations and evidence boundary
+
+There is one coordinator and SQLite permits one writer at a time. Lease
+IDs are random opaque tokens. The attempt counter is recorded but is not
+the credential presented by the worker. The batch activity view has a
+history limit and is not an exhaustive trace of rejected requests. Owner
+submission retries require explicit reconciliation, and the current stock
+worker has no lease renewal loop.
+
+The regression suite exercises expiry and reclaim, stale HTTP 409,
+concurrent claims by eight workers, pause, revocation, idempotent finish,
+and HTTP 503 under SQLite contention. Network fault injection, coordinator
+crash recovery, external side-effect fencing, and multi-host guarantees
+require their own evidence. The README's existing recovery wording reflects
+lease expiry and reassignment. Its recorded AWS replay describes multiple
+worker processes on a single Mac, and its GitHub Actions drill describes a
+Mac and a hosted runner.

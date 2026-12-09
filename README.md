@@ -60,6 +60,12 @@ to localhost. Store the owner token outside Git. A deployment can configure
 
 ## Task recovery
 
+The stock worker does not renew its lease while computing. An expired
+submission receives HTTP 409 even if no other worker has claimed the task.
+A task can execute more than once after expiry. The coordinator stores at
+most one terminal outcome and records one terminal event. See the
+[failure model](docs/DESIGN.md).
+
 The coordinator persists jobs and task assignments in SQLite. Workers pull
 compatible tasks and receive a lease. When a lease expires, another worker
 can claim the task. A late completion from the expired lease cannot replace
@@ -79,9 +85,7 @@ lease expired, and the coordinator rejected the original worker's late
 result. All twelve checksum outputs in the batch were verified.
 
 The [saved run](/evidence/compute/aws-worker-handoff.json) used three worker
-processes on one Mac and an AWS-hosted coordinator. It verifies task
-recovery across the network. A benchmark across multiple physical worker
-machines has yet to be run.
+processes on one Mac and an AWS-hosted coordinator. The worker processes shared one physical worker machine.
 
 ## Local lease recovery drill
 
@@ -104,9 +108,8 @@ expired, a GitHub-hosted Linux runner completed attempt 2. The dashboard
 recorded the batch as complete with no queued or running task. The pool owner
 token stayed on the Mac, and the runner received only a one-time pairing invite.
 
-This verifies handoff between one Mac and a hosted Linux VM. This run did not
-submit the original Mac's stale lease after reassignment, and it is not a
-performance benchmark across multiple physical computers.
+This verifies handoff between one Mac and a hosted Linux VM. The linked evidence covers this handoff. The separate local drill above
+records stale lease rejection.
 
 To repeat the drill:
 
