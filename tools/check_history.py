@@ -11,6 +11,8 @@ class Violation(ValueError):
 
 
 def check(records, *, require_terminal=False):
+    if records and "seq" in records[0]:
+        return check_transactions(records, require_terminal=require_terminal)
     tasks = {}
     revoked = set()
     last_snapshot = None
@@ -115,6 +117,83 @@ def check(records, *, require_terminal=False):
     if last_snapshot != len(records):
         raise Violation(len(records), "history has no final snapshot")
     return {"tasks": len(tasks), "terminal": sum(item["state"] in terminal for item in tasks.values())}
+
+
+def check_transactions(records, *, require_terminal=False):
+    tasks = {}
+    revoked = set()
+    outcomes = set()
+    events = set()
+    terminal = {"complete", "failed", "cancelled"}
+    for index, row in enumerate(records, 1):
+        def require(condition, reason):
+            if not condition:
+                raise Violation(index, reason)
+
+        require(row["seq"] == index, "missing or unordered transaction record")
+        op, at = row["op"], row["at"]
+        key = row.get("task")
+        old, new = row.get("old_state"), row.get("new_state")
+        identity = row.get("request")
+        if op == "insert":
+            require(key not in tasks and new["state"]=="queued" and new["attempt"]==0,
+                    "invalid committed task")
+            tasks[key] = new
+        elif op == "delete":
+            require(False, "lost task")
+        elif op == "revoke":
+            revoked.add(key)
+        elif op == "terminal":
+            require(key in outcomes and key not in events and new["state"]==tasks[key]["state"]
+                    and new["worker"]==tasks[key]["worker"], "unexpected or duplicate terminal event")
+            events.add(key)
+        elif op == "update":
+            require(key in tasks and tasks[key]==old, "unexplained prior state")
+            require(old["state"] not in terminal, "double accepted terminal outcome or terminal update")
+            if new["attempt"] != old["attempt"]:
+                require(new["attempt"] > old["attempt"], "non-increasing attempt token")
+                require(new["state"]=="running" and new["worker"] not in revoked
+                        and new["lease"] and new["expires"]>at, "invalid assignment")
+                require(old["state"]=="queued" or (old["state"]=="running" and old["expires"]<=at),
+                        "reassignment before expiry")
+            elif new["state"] in ("complete","failed") or identity is not None:
+                require(identity is not None and identity["task"]==key
+                        and identity["worker"]==old["worker"] and identity["lease"]==old["lease"]
+                        and identity["attempt"] in (None,old["attempt"]), "wrong attempt token or lease")
+                require(old["state"]=="running" and old["expires"]>at and old["worker"] not in revoked,
+                        "renew or finish accepted after expiry or revocation")
+                require(new["worker"]==old["worker"] and new["lease"]==old["lease"],
+                        "ownership changed without a claim")
+                if new["state"] in ("complete","failed"):
+                    require(key not in outcomes, "double accepted terminal outcome")
+                    outcomes.add(key)
+                else:
+                    require(new["state"]=="running" and new["expires"]>=old["expires"], "invalid renewal")
+            elif new["state"]=="cancelled":
+                pass
+            else:
+                require(old["state"]==new["state"]=="running" and old["worker"] in revoked
+                        and new["worker"]==old["worker"] and new["lease"]==old["lease"]
+                        and new["expires"]<=at, "unexplained lease update")
+            tasks[key] = new
+        elif op == "snapshot":
+            require(index==len(records) and tasks==row["tasks"], "lost task or unexplained final state")
+            require(outcomes==events, "accepted outcome missing terminal event")
+            active_workers = set()
+            for task in tasks.values():
+                state = task["state"]
+                require(state in terminal | {"queued","running"}, "unknown task state")
+                if state=="running" and task["expires"]>at:
+                    require(task["worker"] not in revoked, "revoked worker still holds an active lease")
+                    require(task["worker"] not in active_workers, "worker has multiple active leases")
+                    active_workers.add(task["worker"])
+                if require_terminal:
+                    require(state in terminal, "unfinished task at drain checkpoint")
+        else:
+            require(False, "unknown transaction history operation")
+    if not records or records[-1]["op"]!="snapshot":
+        raise Violation(len(records), "history has no final snapshot")
+    return {"tasks":len(tasks),"terminal":sum(row["state"] in terminal for row in tasks.values())}
 
 
 def main():

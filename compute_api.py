@@ -237,6 +237,11 @@ def coordinator():
             return self.reply({}, 404)
 
     history = os.getenv("SPAREGRID_HISTORY")
+    if os.getenv("SPAREGRID_TRANSACTION_HISTORY") == "1":
+        if history:
+            raise ValueError("Select only one history mode")
+        from transaction_history import enable
+        enable(queue)
     if history:
         from coordinator_history import history_handler
         serve(history_handler(API, queue, history))
