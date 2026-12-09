@@ -1,0 +1,8 @@
+8dc707908ba134af702f86d82f1a11d00097a86d Schedule restarts after lease handoff in concurrent trials
+1944bc4380ea5117ff2e4744d1b7cbf040e762a8 Start the full worker group before fault injection
+62299150fbd2d95b6ce76c487d02aa6b945be94f Audit committed task changes without serializing requests
+678007013fcb35f9eccda9537ae9467bf72ee75a Record Phase 3 seeded fault histories and results
+1affe930bbd1e68ee315516bd0516f7f74ed8fda Document audit synchronization and recovery timing limits
+8bf36e919fe353d311afc00239aaf87697e2d879 Flush coordinator history before observed HTTP replies
+4c4689aa2d9af369d96ea6e44d221647af9e861c Record opt-in lease history and replay invariants
+8ee876bff0b47578222df611b459e355b91af16c Repair and record renewal recovery measurements

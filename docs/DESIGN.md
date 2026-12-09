@@ -175,3 +175,37 @@ reclaim also depends on the next compatible worker poll and request
 processing. A crash just before the next renewal generally leaves less
 lease time than a crash just after one. These measurements describe the
 specific fault schedule and should not be used as a speed claim.
+
+### Concurrent transaction audit
+
+For a fresh diagnostic database, set `SPAREGRID_TRANSACTION_HISTORY=1`
+instead of `SPAREGRID_HISTORY`. The concurrent mode uses the regular
+threaded handler and per-connection temporary SQLite triggers. Job changes,
+revocations and terminal events write history rows in the same SQLite
+transactions as their effects. A monotonically increasing SQLite sequence
+orders committed effects. Export reads those rows and the final job
+snapshot in one read transaction after the workload drains.
+
+The transaction checker verifies that the database follows the recorded
+history, assignment tokens increase, an unexpired assignment cannot be
+replaced, and terminal effects and terminal events are paired exactly once.
+For committed renewals and finishes it checks the request identity, current
+attempt and lease, revocation state, and coordinator decision time. The
+driver separately recomputes each checksum and checks the HTTP results of
+stale and duplicate finish probes. Transaction history alone cannot observe
+rejected, rolled-back, or state-preserving requests, including successful
+idempotent replays. Serialized request history retains those outcomes and
+is the mode used in the five targeted mutation probes.
+
+The concurrent mode leaves reads and HTTP requests free to overlap. SQLite
+still serializes its own writes, and the audit triggers add work to those
+transactions. The seeded inputs and fault schedules are reproducible; OS
+thread interleaving and handoff order can vary. The tests use short leases,
+single-machine loopback, and opted-in workers. Network faults, coordinator
+crash recovery, and multiple hosts remain untested.
+
+```sh
+python3 tools/mutate_history.py /tmp/sparegrid-power-new
+python3 tools/concurrent_history.py /tmp/sparegrid-concurrent-new --seed 74001 --runs 100
+python3 tools/check_history.py /tmp/sparegrid-concurrent-new/74001/history.jsonl --require-terminal
+```
