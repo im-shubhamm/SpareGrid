@@ -12,6 +12,7 @@ from uuid import uuid4
 class ComputeQueue:
     def __init__(self, path):
         self.path = path
+        self.clock = time.time
         with closing(self.connect()) as db:
             db.execute("PRAGMA journal_mode=WAL")
         with self.transaction() as db:
@@ -106,7 +107,7 @@ class ComputeQueue:
         with self.transaction() as db:
             if not db.execute("SELECT 1 FROM compute_workers WHERE id=?", (worker,)).fetchone():
                 return False
-            now = time.time()
+            now = self.clock()
             if db.execute("INSERT OR IGNORE INTO revoked_workers VALUES(?,?)",
                           (worker, now)).rowcount:
                 db.execute("""UPDATE jobs SET expires=?
@@ -284,7 +285,7 @@ class ComputeQueue:
         with closing(self.connect()) as db:
             with db:
                 db.execute("BEGIN")
-                now = time.time()
+                now = self.clock()
                 active = self.active_claim(db, worker, now) if availability == "ready" and kinds else None
                 if active is not None:
                     if active["kind"] not in kinds or db.execute(
@@ -301,7 +302,7 @@ class ComputeQueue:
             # acquiring the writer lock. Job eligibility can change meanwhile.
             with db:
                 db.execute("BEGIN IMMEDIATE")
-                now = time.time()
+                now = self.clock()
                 if db.execute("SELECT 1 FROM revoked_workers WHERE worker=?", (worker,)).fetchone():
                     return None
                 if self.presence_due(db, worker, availability, kinds_json, now):
@@ -332,7 +333,7 @@ class ComputeQueue:
 
     def renew(self, job, worker, lease, seconds=20, *, attempt=None):
         with self.transaction() as db:
-            now = time.time()
+            now = self.clock()
             renewed = db.execute("""UPDATE jobs SET expires=MIN(MAX(expires, ?), renew_until)
                 WHERE id=? AND worker=? AND lease=? AND (? IS NULL OR attempts=?)
                 AND state='running' AND expires>? AND renew_until>?
@@ -347,7 +348,7 @@ class ComputeQueue:
             updated = db.execute("""UPDATE jobs SET state=?,result=?
                 WHERE id=? AND worker=? AND lease=? AND (? IS NULL OR attempts=?)
                 AND state='running' AND expires>?""",
-                (state, encoded, job, worker, lease, attempt, attempt, time.time())).rowcount
+                (state, encoded, job, worker, lease, attempt, attempt, self.clock())).rowcount
             if updated:
                 self.event(db, job, state, worker)
                 return True

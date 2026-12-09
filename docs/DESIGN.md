@@ -113,3 +113,44 @@ require their own evidence. The README's existing recovery wording reflects
 lease expiry and reassignment. Its recorded AWS replay describes multiple
 worker processes on a single Mac, and its GitHub Actions drill describes a
 Mac and a hosted runner.
+
+## Phase 3 history audit
+
+Set `SPAREGRID_HISTORY` to a new file path to enable an append-only
+history for lease operations and the supporting submission, cancellation,
+and state snapshot records. Request rows include the coordinator's checked
+clock value when an operation reaches a lease decision, status and
+acceptance, task and worker IDs, and the lease and attempt where available.
+Expiration records are derived from persisted deadlines when the next
+observed request starts. The log excludes bearer tokens and input bytes.
+With the variable unset, the regular threaded HTTP handler is used.
+
+The audit wraps observed requests with a lock and compares their database
+snapshots to order request effects. It is a diagnostic mode for a fresh,
+single coordinator and changes request concurrency. Existing concurrent
+claim tests use the normal handler. A log is not a transactional outbox.
+A coordinator crash between commit and append can leave a gap, and restart
+requires a new history. Histories must remain private because they contain
+lease IDs.
+
+The checker tracks committed tasks, duplicate terminal effects, increasing
+assignment tokens, ownership, expiry and revocation. An identical terminal
+replay can acknowledge the existing result and leaves the terminal event
+count unchanged. Protocol 1 requests may omit the attempt token and are
+checked by lease identity. A final snapshot reconciles the replayed state
+with the database. The `--require-terminal` flag requires the workload to
+drain; without it, queued and legitimately running work may remain. This
+checks a recorded execution, rather than proving future liveness.
+
+```sh
+python3 tools/run_tests.py
+python3 tools/randomized_history.py benchmarks/phase3/fresh --seed 73001 --runs 200
+python3 tools/check_history.py benchmarks/phase3/fresh/73001/history.jsonl --require-terminal
+```
+
+Each seeded run independently recomputes the checksum. The harness stops
+at the first violation and keeps the seed, server history and worker logs.
+The fault runs use subprocesses and short leases on one machine. Their
+deadlines are separate from the stock 20-second recovery measurements.
+Network fault injection, coordinator crash recovery, and multi-host
+execution remain untested by the checker suite.

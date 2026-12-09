@@ -236,7 +236,12 @@ def coordinator():
                 return self.reply({"error": "Invalid request"}, 400)
             return self.reply({}, 404)
 
-    serve(API)
+    history = os.getenv("SPAREGRID_HISTORY")
+    if history:
+        from coordinator_history import history_handler
+        serve(history_handler(API, queue, history))
+    else:
+        serve(API)
 
 
 class NoRedirects(HTTPRedirectHandler):
