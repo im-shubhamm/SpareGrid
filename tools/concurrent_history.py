@@ -135,8 +135,6 @@ def one(seed, out):
                     if not os.WIFSTOPPED(status):
                         raise RuntimeError("Expected SIGSTOP")
                     faults["injected_worker_pauses"]+=1
-            loops.append(start(killed[0],"restarted","loop")[0])
-            faults["worker_restarts"] += 1
             for worker,_,_,token in old:
                 def handed_off():
                     info=snapshot(database)[token["id"]]
@@ -147,6 +145,9 @@ def one(seed, out):
                 if finish(token,worker,"stale")!=409:
                     raise RuntimeError("Stale completion accepted")
                 faults["stale_rejections"]+=1
+
+            loops.append(start(killed[0],"restarted","loop")[0])
+            faults["worker_restarts"] += 1
 
             os.kill(paused[1].pid,signal.SIGCONT)
             time.sleep(LEASE/3+.05)

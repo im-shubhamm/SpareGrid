@@ -15,3 +15,13 @@ response until the history append closes the file. That makes the HTTP reply
 a flush boundary for the reader. The delayed-append regression verifies the
 boundary for renewal, finish, and the final snapshot. The fixture test
 verifies the checker still rejects the incomplete prefix.
+
+## Concurrent harness seed 74101
+
+The initial smoke harness restarted a killed worker under the same identity
+before its lease expired. It recovered that lease through the Phase 2
+idempotent claim path and finished. The harness then timed out waiting for a
+handoff on that task. The preserved history shows only one reassignment.
+This is a fault-schedule mistake. The corrected schedule starts all original
+workers before faults and restarts the killed worker after its stale finish
+has been rejected following reassignment.
