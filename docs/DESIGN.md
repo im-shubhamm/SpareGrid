@@ -154,3 +154,24 @@ The fault runs use subprocesses and short leases on one machine. Their
 deadlines are separate from the stock 20-second recovery measurements.
 Network fault injection, coordinator crash recovery, and multi-host
 execution remain untested by the checker suite.
+
+### Audit acknowledgement and recovery measurements
+
+For every observed operation, the coordinator appends and flushes the
+history records before sending its HTTP reply. The reply provides a
+synchronization boundary for the driver. It does not promise that the file
+would survive host power loss. On successful claim records,
+`protocol_version` is the version advertised in the claim response.
+`request_protocol_version` records the request field or its legacy default.
+Other records use the request version in both fields.
+
+The stock 20-second recovery benchmark on `phase2-v1` used prescribed
+crash checkpoints. The mid-compute crash followed observation of a renewal.
+The after-compute crash followed a fixed compute delay that allowed a
+renewal. These crash placements concentrate time remaining on the lease.
+A task becomes eligible for another claim no later than one lease period
+after the last renewal, subject to a stable coordinator clock. Observed
+reclaim also depends on the next compatible worker poll and request
+processing. A crash just before the next renewal generally leaves less
+lease time than a crash just after one. These measurements describe the
+specific fault schedule and should not be used as a speed claim.
