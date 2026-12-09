@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from threading import Event
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -95,6 +96,29 @@ class RenewalTests(unittest.TestCase):
         self.assertGreaterEqual(len(renewals),2)
         job = self.request("/batches/"+batch)["tasks"][0]
         self.assert_stored_once(batch,job,hashlib.sha256(b"regression fixture").hexdigest())
+
+    def test_renewal_conflict_abandons_without_finishing(self):
+        self.short_leases()
+        worker = self.pair()
+        batch = self.submit()
+        rejected = Event()
+        paths = []
+
+        def send(path, *args, **kwargs):
+            paths.append(path)
+            if path == "/renew":
+                rejected.set()
+                raise HTTPError(self.url + path, 409, "injected stale lease", {}, None)
+            return self.request(path, *args, **kwargs)
+
+        def execute(kind, data):
+            self.assertTrue(rejected.wait(timeout=3))
+            return hashlib.sha256(data).hexdigest()
+
+        with patch.object(compute_api, "request", send), patch.object(compute_api, "execute", execute):
+            self.assertTrue(compute_api.work_once(worker, ["checksum"]))
+        self.assertEqual(paths, ["/claim", "/renew"])
+        self.assertEqual(self.request("/batches/" + batch)["tasks"][0]["state"], "running")
 
     def test_renew_cannot_pass_runtime_cap(self):
         worker = self.pair()
