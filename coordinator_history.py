@@ -73,6 +73,9 @@ def history_handler(handler, queue, destination):
         def reply(self, data, status=200, kind="application/json", **kwargs):
             self.recorded_status = status
             self.recorded_job = data.get("job") if isinstance(data, dict) else None
+            if getattr(self, "recording", False):
+                self.pending_reply = (data, status, kind, kwargs)
+                return None
             return super().reply(data, status, kind, **kwargs)
 
         def do_GET(self):
@@ -106,12 +109,15 @@ def history_handler(handler, queue, destination):
                 self.recorded_status = None
                 self.recorded_job = None
                 decisions.clear()
+                self.recording = True
+                self.pending_reply = None
                 worker = worker_id(self.bearer()) if op in ("claim","renew","finish") else None
                 if op == "revoke":
                     worker = self.path.split("/")[2]
                 try:
-                    return action()
+                    action()
                 finally:
+                    self.recording = False
                     self.rfile = stream
                     ended = time.time()
                     after = snapshot(database)
@@ -131,7 +137,8 @@ def history_handler(handler, queue, destination):
                     record = dict(op=op, at=at, ended=ended, task=key, worker=worker,
                                   lease=job["lease"] if job else payload.get("lease"),
                                   attempt=job["attempt"] if job else payload.get("attempt"),
-                                  protocol_version=payload.get("protocol_version",1),
+                                  protocol_version=job.get("protocol_version", 1) if job else payload.get("protocol_version",1),
+                                  request_protocol_version=payload.get("protocol_version",1),
                                   decision_at=decisions[-1] if decisions else None,
                                   status=status, decision="accepted" if status is not None and 200<=status<300 else "rejected",
                                   changes={key: item for key,item in after.items() if before.get(key)!=item},
@@ -139,4 +146,9 @@ def history_handler(handler, queue, destination):
                     if op=="snapshot":
                         record["tasks"] = after
                     append([*records, record])
+                reply = self.pending_reply
+                self.pending_reply = None
+            if reply is not None:
+                data, status, kind, kwargs = reply
+                return super().reply(data, status, kind, **kwargs)
     return Recorded
