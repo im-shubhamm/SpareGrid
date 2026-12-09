@@ -194,8 +194,16 @@ attempt and lease, revocation state, and coordinator decision time. The
 driver separately recomputes each checksum and checks the HTTP results of
 stale and duplicate finish probes. Transaction history alone cannot observe
 rejected, rolled-back, or state-preserving requests, including successful
-idempotent replays. Serialized request history retains those outcomes and
-is the mode used in the five targeted mutation probes.
+idempotent replays. Serialized request history retains those outcomes. Separate HTTP
+observations are required to check their response status in concurrent mode.
+
+Both modes caught all five targeted mutations across the same 60 seeds per
+mutation. The concurrent checker detected the committed effects of an expired
+finish, a wrong lease ID, a premature reassignment, an expired renewal, and
+revocation that left an active lease at the snapshot. See the
+[results and minimal failing prefixes](../benchmarks/phase3/CONCURRENT-POWER-CHECK.md).
+These probes do not demonstrate that transaction history can validate a
+rejected request or an idempotent reply that writes nothing.
 
 The concurrent mode leaves reads and HTTP requests free to overlap. SQLite
 still serializes its own writes, and the audit triggers add work to those

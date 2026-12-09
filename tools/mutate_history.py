@@ -17,6 +17,7 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import coordinator_history
+import transaction_history
 from tests.test_coordinator import CoordinatorTests
 from tools.check_history import Violation, check
 
@@ -33,15 +34,18 @@ MUTATIONS = {
 }
 
 
-def probe(name, seed, directory):
+def probe(name, seed, directory, *, concurrent=False):
     rng = random.Random(seed)
     # The same seeds choose fixture bytes, worker names and a small clock jitter
     # in each arm. A controlled clock keeps the boundary probes deterministic.
     now = [1000 + rng.random()]
     path = directory / f"{seed}.jsonl"
     case = CoordinatorTests()
-    with patch.dict(os.environ, {"SPAREGRID_HISTORY": str(path.resolve())}), patch.object(
-        coordinator_history,"time",SimpleNamespace(time=lambda:now[0]),
+    options = {"SPAREGRID_HISTORY": "" if concurrent else str(path.resolve()),
+               "SPAREGRID_TRANSACTION_HISTORY": "1" if concurrent else ""}
+    clock_module = transaction_history if concurrent else coordinator_history
+    with patch.dict(os.environ, options), patch.object(
+        clock_module, "time", SimpleNamespace(time=lambda: now[0]),
     ):
         try:
             case.setUp()
@@ -66,7 +70,8 @@ def probe(name, seed, directory):
             elif name=="revoke-keeps-lease":
                 case.request("/workers/"+first["id"]+"/revoke", {})
             case.request("/pool")
-            records = [json.loads(line) for line in path.read_text().splitlines()]
+            records = (transaction_history.export(case.database, path) if concurrent
+                       else [json.loads(line) for line in path.read_text().splitlines()])
             try:
                 check(records)
             except Violation as error:
@@ -80,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination",type=Path)
     parser.add_argument("--child",choices=MUTATIONS)
+    parser.add_argument("--concurrent",action="store_true")
     args = parser.parse_args()
     out=args.destination.resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -87,9 +93,9 @@ def main():
         reasons=Counter()
         with (out/"runs.jsonl").open("a") as report:
             for seed in range(73001,73061):
-                reason,prefix=probe(args.child,seed,out)
+                reason,prefix=probe(args.child,seed,out,concurrent=args.concurrent)
                 report.write(json.dumps(dict(seed=seed,check="history" if reason else None,reason=reason))+"\n")
-                if reason and not reasons:
+                if reason and not (out/"first-invalid-prefix.jsonl").exists():
                     (out/"first-invalid-prefix.jsonl").write_text(
                         "".join(json.dumps(row)+"\n" for row in prefix))
                 reasons[reason]+=1
@@ -100,7 +106,7 @@ def main():
         with TemporaryDirectory() as tmp:
             directory=Path(tmp)
             for file in ("compute_queue.py","compute_api.py","coordinator_history.py",
-                         "compute_workloads.py","protocol.py"):
+                         "compute_workloads.py","protocol.py","transaction_history.py"):
                 shutil.copy2(ROOT/file,directory/file)
             for folder in ("tests","tools"):
                 shutil.copytree(ROOT/folder,directory/folder)
@@ -111,8 +117,9 @@ def main():
             if name == "claim-live-task":
                 mutated = mutated.replace("(state='queued' OR expires<=?)", "(state='queued' OR ? >= 0)")
             target.write_text(mutated)
+            flags = ["--concurrent"] if args.concurrent else []
             subprocess.run([sys.executable,str(directory/"tools/mutate_history.py"),
-                            str(out/name),"--child",name],cwd=directory,check=True)
+                            str(out/name),"--child",name,*flags],cwd=directory,check=True)
 
 
 if __name__=="__main__":
