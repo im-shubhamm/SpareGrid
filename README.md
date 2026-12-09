@@ -1,173 +1,67 @@
 # SpareGrid
 
-[Open the interactive demo](https://im-shubhamm.github.io/SpareGrid/)
-
-SpareGrid is a private compute pool for opted-in computers. Pair workers,
-submit a batch, watch the 3D map show task assignments, and download the
-finished outputs together.
-
-Supported tasks include image thumbnails, checksums, file compression,
-and Docker-isolated builds of single C files or small C project ZIPs.
-Independent files and projects can run in parallel across compatible
-workers. A project builds on one worker.
+SpareGrid turns opted-in computers into a private compute pool for batch work. [Open the interactive replay](https://im-shubhamm.github.io/SpareGrid/)
 
 ## How it works
 
+1. The pool owner submits files for thumbnails, checksums, compression, or isolated C builds.
+2. Workers pair by invitation and pull tasks they support.
+3. The coordinator assigns each task a lease and an attempt number.
+4. Workers renew active leases and return results. Expired work can be reassigned.
+5. The owner watches assignments in the dashboard and downloads completed results.
+
 ```mermaid
 flowchart LR
-    Owner["Pool owner and 3D dashboard"] -->|Submit batches and download results| Coordinator["HTTPS coordinator"]
-    Coordinator -->|Persist jobs, leases, and events| Store[("SQLite")]
-    WorkerA["Image worker"] <-->|Claim tasks and return outputs| Coordinator
-    WorkerB["Docker compiler worker"] <-->|Claim tasks and return outputs| Coordinator
-    WorkerN["More opted-in workers"] <-->|Claim tasks and return outputs| Coordinator
+    Owner["Owner dashboard / CLI"] -->|Submit and download| API["Threaded coordinator"]
+    W1["Opted-in worker A"] <-->|Claim, renew, finish| API
+    W2["Opted-in worker B"] <-->|Claim, renew, finish| API
+    API --> DB[("SQLite: tasks, leases, results")]
+    API -.-> Audit["Optional history → invariant checker"]
+    DB -.-> Audit
 ```
 
-Workers pull only task types they have opted into. If compatible workers are
-busy, tasks wait in the queue. If a lease expires, the next compatible
-worker can take over. The activity log records who claimed the task, any
-handoff, and whose result was accepted.
+## Guarantees and how they are tested
 
-## Run locally
+| Guarantee within the single-coordinator model | Evidence | Mode |
+|---|---|---|
+| Expired work can be reclaimed. Renewal lets a longer task finish while its lease remains valid. | [Expiry and renewal tests](tests/test_lease_renewal.py) and [reclaim test](tests/test_coordinator.py) | Unit tests over local HTTP and SQLite |
+| Only the current authorized lease may commit a result. A stale result gets HTTP 409 for an authorized worker. | [Fencing tests](tests/test_lease_renewal.py), [mutation probes](benchmarks/phase3/POWER-CHECK.md), and [concurrent mutation probes](benchmarks/phase3/CONCURRENT-POWER-CHECK.md) | Unit test, serialized history, concurrent history |
+| A task stores at most one terminal outcome and event. Repeating an identical accepted finish does not add another. | [Eight-claimer and retry tests](tests/test_coordinator.py), [checker](tools/check_history.py), and [concurrent fault driver](tools/concurrent_history.py) | Unit test, serialized history, concurrent history plus HTTP observations |
+| Pause blocks new claims. Revocation blocks the worker and expires held work. | [Pause and revocation tests](tests/test_coordinator.py) and [revocation mutation](benchmarks/phase3/POWER-CHECK.md) | Unit test, serialized history |
+| A drained test batch accounts for every submitted task and stores the expected output. | [Independent checksum oracle and final-state check](tools/concurrent_history.py) | Concurrent history plus output recomputation |
+
+Work can execute more than once after lease expiry. The acceptance guarantee covers results written to the coordinator. See the [failure model and limitations](docs/DESIGN.md).
+
+**Not tested by this fault suite:** network faults, coordinator crash recovery, multiple physical worker hosts, or external side effects.
+
+## Measured results
+
+| Run | Source | Single-machine evidence |
+|---|---|---|
+| Serialized seeded fault injection | `1affe930bbd1e68ee315516bd0516f7f74ed8fda` | **200 runs, 200 checksums**, 54 injected worker crashes, 73 pauses, 127 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/randomized-v2/runs.jsonl) |
+| Concurrent seeded fault injection | `8dc707908ba134af702f86d82f1a11d00097a86d` | **100 runs, 1,469 checksums**, 100 injected worker crashes, 100 pauses, 200 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/concurrent-v1/runs.jsonl) |
+
+The public replay documents a separate historical AWS run with an AWS coordinator and multiple worker processes on one Mac. The GitHub Actions drill demonstrated a handoff from a Mac to a hosted Linux runner. Neither is a multi-machine performance benchmark. [AWS replay data](evidence/compute/aws-worker-handoff.json) · [GitHub Actions run evidence](evidence/compute/github-actions-cross-host-recovery.json)
+
+## Quick start
+
+```sh
+# Build a standalone copy of the replay, then open dist/index.html.
+python3 tools/build_compute_replay.py dist/index.html
+
+# Run the coordinator regression suite.
+python3 tools/run_tests.py
+
+# Verify one recorded concurrent history, then reproduce the seeded workload.
+python3 tools/check_history.py benchmarks/phase3/concurrent-v1/74001/history.jsonl --require-terminal
+python3 tools/concurrent_history.py /tmp/sparegrid-concurrent-new --seed 74001 --runs 100
+```
+
+To start a private local pool, generate a fresh owner token and run Docker Compose:
 
 ```sh
 export SPAREGRID_OWNER_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 docker compose -f compose.compute.yaml up --build -d
-printf '%s\n' "$SPAREGRID_OWNER_TOKEN"
 ```
 
-Open [the dashboard](http://localhost:8099/) and use the token printed in
-your terminal. Create a one-time invite for each worker. Share only the
-invite with each worker owner.
-
-On macOS, download the worker ZIP from the dashboard and use
-**Start SpareGrid.command** to pair. Use **Start with C Builds.command**
-to opt into builds with Docker. The launchers require Python 3.10 or newer.
-Pillow is optional for image tasks. While sharing, the owner can pause
-new claims or stop the worker completely.
-
-The CLI works with a paired worker too:
-
-```sh
-export SPAREGRID_URL=http://127.0.0.1:8099
-python3 compute_api.py pair my-laptop
-python3 compute_api.py work
-```
-
-For separate machines, deploy the coordinator behind HTTPS and use its
-reachable HTTPS URL when pairing. The bundled Compose file publishes only
-to localhost. Store the owner token outside Git. A deployment can configure
-`SPAREGRID_OWNER_TOKEN_SHA256` instead to store only a verifier.
-
-## Task recovery
-
-The stock worker renews its lease while computing, up to five minutes from
-assignment. An expired
-submission receives HTTP 409 even if no other worker has claimed the task.
-A task can execute more than once after expiry. The coordinator stores at
-most one terminal outcome and records one terminal event. See the
-[failure model](docs/DESIGN.md).
-
-The coordinator persists jobs and task assignments in SQLite. Workers pull
-compatible tasks and receive a lease. When a lease expires, another worker
-can claim the task. A late completion from the expired lease cannot replace
-the accepted output. The dashboard records assignments and handoffs.
-
-Use **Cancel unfinished tasks** to cancel a batch while preserving completed
-outputs. **Retry failed files** creates a new batch containing only the
-failed tasks. **Unpair selected worker** revokes its credential and returns
-its unfinished task to the queue.
-
-## Recorded AWS demo
-
-Click **Replay the worker handoff** in the
-[public demo](https://im-shubhamm.github.io/SpareGrid/). One worker stopped
-reporting after claiming a task. A second worker completed it after the
-lease expired, and the coordinator rejected the original worker's late
-result. All twelve checksum outputs in the batch were verified.
-
-The [saved run](/evidence/compute/aws-worker-handoff.json) used three worker
-processes on one Mac and an AWS-hosted coordinator. The worker processes shared one physical worker machine.
-
-## Local lease recovery drill
-
-The isolated Docker drill started two worker identities against a fresh local
-coordinator. Worker A claimed a synthetic checksum task and stopped. After its
-20-second lease expired, Worker B reclaimed the same task, computed the
-expected checksum, and completed it. A late completion using Worker A's old
-lease received HTTP 409, leaving exactly one accepted result. The temporary
-containers and volume were removed after the run.
-
-See the [drill evidence](/evidence/compute/local-lease-recovery.json). This
-validates local lease recovery and stale-result rejection; it does not measure
-performance across separate physical computers.
-
-## Recorded cross-host GitHub Actions drill
-
-The [successful GitHub Actions run](/evidence/compute/github-actions-cross-host-recovery.json)
-used a synthetic checksum task. A Mac worker held the first lease; after it
-expired, a GitHub-hosted Linux runner completed attempt 2. The dashboard
-recorded the batch as complete with no queued or running task. The pool owner
-token stayed on the Mac, and the runner received only a one-time pairing invite.
-
-This verifies handoff between one Mac and a hosted Linux VM. The linked evidence covers this handoff. The separate local drill above
-records stale lease rejection.
-
-To repeat the drill:
-
-1. Confirm the coordinator is reachable over HTTPS. Pause other workers and
-   finish or cancel unrelated queued and running tasks in the pool. The setup
-   helper can reuse the single synthetic fixture batch from an interrupted run.
-2. In a Mac terminal, set `SPAREGRID_URL` to the coordinator URL. Enter the
-   owner token without echoing it, then prepare the fixture:
-
-   ```sh
-   export SPAREGRID_URL=https://your-coordinator.example
-   read -s -r 'SPAREGRID_OWNER_TOKEN?Pool owner token (hidden): '
-   printf '\n'
-   python3 tools/prepare_cross_host_drill.py
-   unset SPAREGRID_OWNER_TOKEN
-   ```
-
-3. Copy the printed one-time invite directly into the repository's
-   **Settings → Secrets and variables → Actions** as
-   `SPAREGRID_DRILL_INVITE`. Never put the owner token in a GitHub secret.
-4. In **Actions**, run **SpareGrid cross-host recovery**. Use the printed
-   coordinator URL and expected job ID as workflow inputs, and start within ten
-   minutes while the pairing invite remains valid. The runner waits for the
-   20-second Mac lease to expire, completes the checksum, and fails if the
-   coordinator rejects the result.
-5. Confirm the completed batch and handoff in the dashboard. Delete the
-   `SPAREGRID_DRILL_INVITE` repository secret and unpair the offline
-   **Mac recovery drill worker** when finished.
-6. To verify stale-lease fencing, enter the owner token again without echoing
-   it and run the verifier. It first confirms the Linux attempt is complete,
-   then submits a late result using the saved Mac lease and requires HTTP 409:
-
-   ```sh
-   read -s -r 'SPAREGRID_OWNER_TOKEN?Pool owner token (hidden): '
-   printf '\n'
-   export SPAREGRID_OWNER_TOKEN
-   python3 tools/verify_cross_host_fencing.py
-   unset SPAREGRID_OWNER_TOKEN
-   ```
-
-   The helper stores the Mac worker credential and lease in the ignored
-   `.sparegrid-local` directory with owner-only permissions. The verifier
-   deletes that local file after an HTTP 409. If the check cannot complete,
-   keep the file private and do not commit it.
-
-If preparation stops after creating a batch, cancel the unfinished batch
-labelled **synthetic recovery fixture** in the dashboard before trying again.
-
-The one-time pairing code is consumed by the workflow. The temporary Linux
-worker credential exists only in the runner process. This drill demonstrates
-recovery across a Mac and a hosted Linux VM; it is not a benchmark across
-multiple physical laptops.
-
-```sh
-python3 tools/build_compute_replay.py dist/index.html
-```
-
-Open the generated HTML to replay the handoff without a backend or token.
-To publish it, configure GitHub Pages to use GitHub Actions, then run
-**Publish SpareGrid replay** from the Actions tab.
+Open [localhost:8099](http://localhost:8099/), sign in with the token, and issue a one-time worker invite. Download the Mac worker from the dashboard or run `python3 compute_api.py pair my-laptop` and `python3 compute_api.py work` with `SPAREGRID_URL=http://127.0.0.1:8099` set in that terminal. Pillow enables thumbnails, and C builds require an opt-in Docker worker. Use HTTPS when pairing workers across machines.
