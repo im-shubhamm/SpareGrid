@@ -21,6 +21,10 @@ class ComputeQueue:
                 attempts INTEGER NOT NULL DEFAULT 0, result TEXT
             )""")
 
+            columns = {column["name"] for column in db.execute("PRAGMA table_info(jobs)")}
+            if "renew_until" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN renew_until REAL")
+
             db.execute("""CREATE INDEX IF NOT EXISTS jobs_running_worker
                 ON jobs(worker, expires) WHERE state='running'""")
             db.execute("""CREATE INDEX IF NOT EXISTS jobs_claimable
@@ -238,11 +242,8 @@ class ComputeQueue:
         return {"counts": counts, "workers": workers, "batches": batches}
 
     @staticmethod
-    def claimable(db, worker, kinds, now, *, include_payload=False):
-        if not kinds or db.execute(
-            "SELECT 1 FROM jobs WHERE worker=? AND state='running' AND expires>?",
-            (worker, now),
-        ).fetchone():
+    def claimable(db, kinds, now, *, include_payload=False):
+        if not kinds:
             return None
         params = ",".join("?" for _ in kinds)
         if not include_payload:
@@ -265,13 +266,34 @@ class ComputeQueue:
             (worker, now - 3, availability, kinds_json),
         ).fetchone()
 
+    @staticmethod
+    def active_claim(db, worker, now):
+        return db.execute(
+            """SELECT id,kind,input,attempts,lease,expires FROM jobs
+               WHERE worker=? AND state='running' AND expires>?""", (worker, now),
+        ).fetchone()
+
+    @staticmethod
+    def claim_response(row, lease, attempt, expires, now, seconds):
+        return {"id": row["id"], "kind": row["kind"], "input": json.loads(row["input"]),
+                "lease": lease, "attempt": attempt, "lease_seconds": seconds,
+                "remaining_seconds": max(0, expires - now), "protocol_version": 2}
+
     def claim(self, worker, kinds, seconds=20, *, availability="ready"):
         kinds_json = json.dumps(sorted(set(kinds)))
         with closing(self.connect()) as db:
             with db:
                 db.execute("BEGIN")
                 now = time.time()
-                candidate = availability == "ready" and self.claimable(db, worker, kinds, now)
+                active = self.active_claim(db, worker, now) if availability == "ready" and kinds else None
+                if active is not None:
+                    if active["kind"] not in kinds or db.execute(
+                        "SELECT 1 FROM revoked_workers WHERE worker=?", (worker,),
+                    ).fetchone():
+                        return None
+                    return self.claim_response(active, active["lease"], active["attempts"],
+                                               active["expires"], now, seconds)
+                candidate = availability == "ready" and self.claimable(db, kinds, now)
                 if not candidate and not self.presence_due(db, worker, availability, kinds_json, now):
                     return None
 
@@ -289,39 +311,49 @@ class ComputeQueue:
                                (worker, now, availability, kinds_json))
                 if not candidate:
                     return None
-                row = self.claimable(db, worker, kinds, now, include_payload=True)
+                active = self.active_claim(db, worker, now)
+                if active is not None:
+                    if active["kind"] not in kinds:
+                        return None
+                    return self.claim_response(active, active["lease"], active["attempts"],
+                                               active["expires"], now, seconds)
+                row = self.claimable(db, kinds, now, include_payload=True)
                 if row is None:
                     return None
                 lease = uuid4().hex
+                renew_until = now + 300
+                expires = min(now + seconds, renew_until)
                 db.execute("""UPDATE jobs SET state='running',worker=?,lease=?,expires=?,
-                              attempts=attempts+1 WHERE id=?""",
-                           (worker, lease, now + seconds, row["id"]))
+                              renew_until=?,attempts=attempts+1 WHERE id=?""",
+                           (worker, lease, expires, renew_until, row["id"]))
                 self.event(db, row["id"], "reassigned" if row["attempts"] else "claimed",
                            worker, row["worker"])
-                return {"id": row["id"], "kind": row["kind"], "input": json.loads(row["input"]),
-                        "lease": lease, "attempt": row["attempts"] + 1}
+                return self.claim_response(row, lease, row["attempts"] + 1, expires, now, seconds)
 
-    def renew(self, job, worker, lease, seconds=20):
+    def renew(self, job, worker, lease, seconds=20, *, attempt=None):
         with self.transaction() as db:
             now = time.time()
-            return db.execute("""UPDATE jobs SET expires=?
-                WHERE id=? AND worker=? AND lease=? AND state='running' AND expires>?""",
-                (now + seconds, job, worker, lease, now)).rowcount == 1
+            renewed = db.execute("""UPDATE jobs SET expires=MIN(MAX(expires, ?), renew_until)
+                WHERE id=? AND worker=? AND lease=? AND (? IS NULL OR attempts=?)
+                AND state='running' AND expires>? AND renew_until>?
+                RETURNING expires""",
+                (now + seconds, job, worker, lease, attempt, attempt, now, now)).fetchone()
+            return None if renewed is None else renewed["expires"] - now
 
-    def finish(self, job, worker, lease, result, *, failed=False):
+    def finish(self, job, worker, lease, result, *, failed=False, attempt=None):
+        encoded = json.dumps(result, sort_keys=True)
+        state = "failed" if failed else "complete"
         with self.transaction() as db:
-            encoded = json.dumps(result, sort_keys=True)
-            state = "failed" if failed else "complete"
             updated = db.execute("""UPDATE jobs SET state=?,result=?
-                WHERE id=? AND worker=? AND lease=? AND state='running' AND expires>?""",
-                (state, encoded, job, worker, lease, time.time())).rowcount
+                WHERE id=? AND worker=? AND lease=? AND (? IS NULL OR attempts=?)
+                AND state='running' AND expires>?""",
+                (state, encoded, job, worker, lease, attempt, attempt, time.time())).rowcount
             if updated:
                 self.event(db, job, state, worker)
                 return True
-            # A worker can retry a completion if the first HTTP reply was lost.
-            return db.execute("""SELECT 1 FROM jobs
-                WHERE id=? AND worker=? AND lease=? AND state=? AND result=?""",
-                (job, worker, lease, state, encoded)).fetchone() is not None
+            return db.execute("""SELECT 1 FROM jobs WHERE id=? AND worker=? AND lease=?
+                AND (? IS NULL OR attempts=?) AND state=? AND result=?""",
+                (job, worker, lease, attempt, attempt, state, encoded)).fetchone() is not None
 
     def get(self, job):
         with self.transaction(write=False) as db:

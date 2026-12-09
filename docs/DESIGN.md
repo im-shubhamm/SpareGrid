@@ -1,8 +1,7 @@
 # SpareGrid failure model and design
 
-This document describes the coordinator and worker behavior at
-`7e2540f42a23e189eec750fe7725d13d801099e9`. Future changes are proposed
-separately. The regression suite runs with `python3 tools/run_tests.py`.
+This document describes Phase 2. The prior failure model is available at
+`pre-phase2`. The regression suite runs with `python3 tools/run_tests.py`.
 It uses temporary loopback HTTP servers and SQLite databases.
 
 ## Components and messages
@@ -25,10 +24,16 @@ It uses temporary loopback HTTP servers and SQLite databases.
    once every three seconds. A pause or capability change is eligible to
    update on the next request. A local pause takes effect at the next poll
    and leaves work already in progress alone.
-4. The coordinator provides `/renew` for the current worker and lease
-   before expiry. The stock worker does not call it during computation.
-   There is no periodic heartbeat during a task or maximum renewal budget.
-5. The worker calls `/finish` with the job ID, lease ID, and outcome. The
+4. The stock worker calls `/renew` about every third of the advertised lease.
+   A renewal extends expiry on the coordinator's clock, up to five minutes
+   from the original claim. On 401 or 409, or when a renewal cannot be
+   confirmed before the worker's conservative retry deadline, the worker
+   abandons publication. A synchronous workload may take time to return
+   before that worker can poll again. The coordinator can reassign at expiry.
+5. The worker calls `/finish` with the job ID, lease ID, attempt token, and
+   outcome. Protocol 2 requires a positive integer attempt on renew and
+   finish. Protocol 1 workers may omit it and remain fenced by the opaque
+   lease ID. Claim replies advertise protocol 2 and include both tokens. The
    coordinator atomically checks the active lease and stores the outcome
    with its terminal event. An identical accepted completion replay
    returns success without another event. Other stale completions get
@@ -45,7 +50,7 @@ It uses temporary loopback HTTP servers and SQLite databases.
 | Fault | Current behavior and limits |
 |---|---|
 | Worker crash or slow worker | A compatible worker can reclaim after expiry. The first worker may keep executing if merely slow, but its expired lease cannot commit. |
-| Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A lost claim reply can delay work until expiry. The worker retries the same completion on HTTP 503; other transport errors return it to polling. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
+| Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A repeat claim retrieves an existing compatible lease after a lost reply. The worker retries the same completion on HTTP 503; other transport errors return it to polling. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
 | Worker partition | The worker cannot reach the coordinator. Its lease can expire and be reassigned. Upon healing, a stale finish cannot overwrite the accepted result. The worker may keep computing during the partition. |
 | Coordinator process crash and restart | The design persists assignments, results, and deadlines in SQLite. A restart on the same healthy database can use persisted state and deadlines. Crash-at-each-write-boundary behavior remains to be measured. |
 | Database loss, disk corruption, host power loss | No replicas or failover coordinator exist. WAL and synchronous NORMAL support process-crash recovery, but an acknowledged transaction can be lost after power loss or OS crash. No zero-loss promise applies to those faults. |
@@ -54,7 +59,8 @@ It uses temporary loopback HTTP servers and SQLite databases.
 ## Guarantees and liveness
 
 - **At most one accepted terminal outcome per task.** The conditional update
-  requires the running state, current worker and lease, and a future
+  requires the running state, current worker and lease, the current attempt
+  for protocol 2, and a future
   deadline. The terminal event is part of the same transaction. Identical
   replies can return success more than once, with one stored outcome and one
   event. The same work may execute multiple times.
@@ -65,11 +71,12 @@ It uses temporary loopback HTTP servers and SQLite databases.
   permanent workload failure, sustained resource exhaustion, and repeated
   disruption fall outside that liveness statement. Submission itself has
   no idempotency key.
-- **Tasks longer than the lease.** The stock deadline is 20 seconds. The
-  stock worker does not renew it, so its finish can receive HTTP 409 even
-  if nobody has reclaimed the task yet. Repeated attempts may also exceed
-  the lease and never finish. Lease validation fences writes to the
-  coordinator, not any external side effects performed by a worker.
+- **Tasks longer than the lease.** The initial deadline is 20 seconds.
+  Healthy heartbeats let a task run beyond its first deadline, within its
+  five-minute budget. Expired finishes are rejected even if there has been
+  no newer attempt. An identical replay of an already accepted completion
+  can still return success. Lease validation fences coordinator writes.
+  External side effects require their own fencing.
 
 ## Clock authority
 
@@ -86,20 +93,21 @@ clock corrections.
 | Renewal, finish, and revocation | Check lease validity and extend it, fence terminal updates, or record revocation and expire held leases. |
 | Status reporting | Render expired running tasks as queued and exclude expired leases from busy-worker summaries. |
 | Task activity writes | Timestamp claim, reassignment, cancellation, and terminal events. Event sequence identifies insertion order. |
-| Worker sleeps and load checks | Pace polling, backoff, and availability. These affect when the worker asks for work, never whether a lease is valid. |
+| Worker monotonic clock, sleeps and load checks | Pace renewal attempts, polling, backoff, and availability. These affect when the worker asks for work, never whether a lease is valid. |
 
 ## Known limitations and evidence boundary
 
 There is one coordinator and SQLite permits one writer at a time. Lease
-IDs are random opaque tokens. The attempt counter is recorded but is not
-the credential presented by the worker. The batch activity view has a
+IDs are random opaque tokens. The attempt counter is the protocol 2 fencing token. The batch activity view has a
 history limit and is not an exhaustive trace of rejected requests. Owner
-submission retries require explicit reconciliation, and the current stock
-worker has no lease renewal loop.
+submission retries require explicit reconciliation, and SQLite persists the renewal cap for new claims. Claims already active
+when migrating the database may finish before their original deadline and
+are not eligible for renewal.
 
 The regression suite exercises expiry and reclaim, stale HTTP 409,
 concurrent claims by eight workers, pause, revocation, idempotent finish,
-and HTTP 503 under SQLite contention. Network fault injection, coordinator
+HTTP 503 under SQLite contention, lost claim replies, heartbeat renewal,
+renewal limits, and a SIGSTOP/SIGCONT worker with a stale lease. Network fault injection, coordinator
 crash recovery, external side-effect fencing, and multi-host guarantees
 require their own evidence. The README's existing recovery wording reflects
 lease expiry and reassignment. Its recorded AWS replay describes multiple

@@ -60,7 +60,8 @@ to localhost. Store the owner token outside Git. A deployment can configure
 
 ## Task recovery
 
-The stock worker does not renew its lease while computing. An expired
+The stock worker renews its lease while computing, up to five minutes from
+assignment. An expired
 submission receives HTTP 409 even if no other worker has claimed the task.
 A task can execute more than once after expiry. The coordinator stores at
 most one terminal outcome and records one terminal event. See the
