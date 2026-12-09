@@ -12,13 +12,23 @@ SpareGrid turns opted-in computers into a private compute pool for batch work. [
 
 ```mermaid
 flowchart LR
-    Owner["Owner dashboard / CLI"] -->|Submit and download| API["Threaded coordinator"]
-    W1["Opted-in worker A"] <-->|Claim, renew, finish| API
-    W2["Opted-in worker B"] <-->|Claim, renew, finish| API
-    API --> DB[("SQLite: tasks, leases, results")]
-    API -.-> Audit["Optional history → invariant checker"]
-    DB -.-> Audit
+    Owner["Owner dashboard / CLI"]
+    W1["Opted-in worker A"]
+    W2["Opted-in worker B"]
+    subgraph Pool["single coordinator process, single SQLite file"]
+        API["Threaded coordinator"] --> DB[("SQLite: tasks, leases, results")]
+    end
+    Owner -->|Submit and download| API
+    W1 <-->|"claim, renew, finish (lease + attempt token)"| API
+    W2 <-->|"claim, renew, finish (lease + attempt token)"| API
+    API -. "request log (serialized mode)" .-> History["Optional history"]
+    DB -. "committed changes (concurrent mode)" .-> History
+    History --> Checker["Invariant checker"]
 ```
+
+### Known limits
+
+SpareGrid uses one coordinator process and one SQLite file, so there is no automatic failover if the coordinator dies. Workers are trusted to return correct results. Work may execute more than once after a lease expires. The current checks do not cover network faults, coordinator crash recovery, multiple physical worker hosts, or external side effects.
 
 ## Guarantees and how they are tested
 
@@ -30,9 +40,7 @@ flowchart LR
 | Pause blocks new claims. Revocation blocks the worker and expires held work. | [Pause and revocation tests](tests/test_coordinator.py) and [revocation mutation](benchmarks/phase3/POWER-CHECK.md) | Unit test, serialized history |
 | A drained test batch accounts for every submitted task and stores the expected output. | [Independent checksum oracle and final-state check](tools/concurrent_history.py) | Concurrent history plus output recomputation |
 
-Work can execute more than once after lease expiry. The acceptance guarantee covers results written to the coordinator. See the [failure model and limitations](docs/DESIGN.md).
-
-**Not tested by this fault suite:** network faults, coordinator crash recovery, multiple physical worker hosts, or external side effects.
+The acceptance guarantee covers results written to the coordinator. See the [failure model and limitations](docs/DESIGN.md).
 
 ## Measured results
 
