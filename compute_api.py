@@ -13,7 +13,9 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import time
 from urllib.error import HTTPError
@@ -74,6 +76,16 @@ def coordinator():
             return valid
 
         def do_GET(self):
+            try:
+                return self.handle_get()
+            except sqlite3.OperationalError as error:
+                if getattr(error, "sqlite_errorcode", 0) & 255 not in (
+                    sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                return self.reply({"error": "database is locked"}, 503, retry_after=1)
+
+        def handle_get(self):
             assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                       "/style.css": ("style.css", "text/css")}
             if self.path in assets:
@@ -116,6 +128,16 @@ def coordinator():
                     shutil.copyfileobj(file, self.wfile)
 
         def do_POST(self):
+            try:
+                return self.handle_post()
+            except sqlite3.OperationalError as error:
+                if getattr(error, "sqlite_errorcode", 0) & 255 not in (
+                    sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                return self.reply({"error": "database is locked"}, 503, retry_after=1)
+
+        def handle_post(self):
             worker_routes = ("/claim", "/renew", "/finish")
             worker = None
             if self.path in worker_routes:
@@ -196,14 +218,35 @@ def coordinator():
                     failed = body.get("failed", False)
                     if type(failed) is not bool:
                         raise ValueError()
-                    accepted = (queue.finish(job, worker, lease, body["result"], failed=failed)
-                                if self.path == "/finish" else queue.renew(job, worker, lease))
-                    return self.reply({"accepted": accepted}, 200 if accepted else 409)
+                    version = body.get("protocol_version", 1)
+                    attempt = body.get("attempt")
+                    if type(version) is not int or version not in (1, 2):
+                        raise ValueError()
+                    if (version == 2 or "attempt" in body) and (type(attempt) is not int or attempt < 1):
+                        raise ValueError()
+                    if self.path == "/finish":
+                        accepted = queue.finish(job, worker, lease, body["result"],
+                                                failed=failed, attempt=attempt)
+                        return self.reply({"accepted": accepted}, 200 if accepted else 409)
+                    remaining = queue.renew(job, worker, lease, attempt=attempt)
+                    if remaining is None:
+                        return self.reply({"accepted": False}, 409)
+                    return self.reply({"accepted": True, "remaining_seconds": remaining})
             except (ValueError, TypeError, KeyError, binascii.Error):
                 return self.reply({"error": "Invalid request"}, 400)
             return self.reply({}, 404)
 
-    serve(API)
+    history = os.getenv("SPAREGRID_HISTORY")
+    if os.getenv("SPAREGRID_TRANSACTION_HISTORY") == "1":
+        if history:
+            raise ValueError("Select only one history mode")
+        from transaction_history import enable
+        enable(queue)
+    if history:
+        from coordinator_history import history_handler
+        serve(history_handler(API, queue, history))
+    else:
+        serve(API)
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -215,7 +258,7 @@ def coordinator_url():
     return os.getenv("SPAREGRID_URL", "http://127.0.0.1:8000").rstrip("/")
 
 
-def request(path, body=None, *, credentials=None, anonymous=False):
+def request(path, body=None, *, credentials=None, anonymous=False, timeout=5):
     url = credentials["url"] if credentials else coordinator_url()
     headers = {}
     if not anonymous:
@@ -223,7 +266,7 @@ def request(path, body=None, *, credentials=None, anonymous=False):
         headers["Authorization"] = "Bearer " + token
     data = None if body is None else json.dumps(body).encode()
     with build_opener(NoRedirects()).open(Request(url + path, data=data, headers=headers),
-                                         timeout=5) as response:
+                                         timeout=timeout) as response:
         return json.load(response)
 
 
@@ -249,23 +292,76 @@ def worker_availability(pause_file, max_load):
     return "ready"
 
 
+def retry_delay(error):
+    value = (error.headers.get("Retry-After") or "").strip()
+    return min(5, max(1, int(value))) if value.isascii() and value.isdecimal() and len(value) <= 2 else 2
+
+
+def keep_lease(credentials, job, identity, claimed_at, stopped, abandoned):
+    interval = job["lease_seconds"] / 3
+    deadline = claimed_at + job["remaining_seconds"]
+    delay = min(interval, job["remaining_seconds"] / 3)
+    while not stopped.wait(delay):
+        started = time.monotonic()
+        remaining = deadline - started
+        if remaining <= 0:
+            abandoned.set()
+            return
+        try:
+            reply = request("/renew", identity, credentials=credentials, timeout=min(5, remaining))
+        except HTTPError as error:
+            if error.code in (401, 409) or error.code < 500:
+                abandoned.set()
+                return
+            delay = retry_delay(error) if error.code == 503 else 0.25
+        except (OSError, HTTPException):
+            delay = 0.25
+        else:
+            if not reply.get("accepted"):
+                abandoned.set()
+                return
+            deadline = started + reply["remaining_seconds"]
+            delay = min(interval, reply["remaining_seconds"] / 3)
+        delay = min(delay, max(0, deadline - time.monotonic()))
+
+
 def work_once(credentials, kinds, availability="ready"):
+    claimed_at = time.monotonic()
     job = request("/claim", {"kinds": kinds, "availability": availability},
                   credentials=credentials)["job"]
     if not job:
         return False
     source = decode_payload(job["input"])
+    identity = {"id": job["id"], "lease": job["lease"]}
+    stopped, abandoned = Event(), Event()
+    heartbeat = None
+    if job.get("protocol_version") == 2:
+        identity.update(protocol_version=2, attempt=job["attempt"])
+        heartbeat = Thread(target=keep_lease,
+                           args=(credentials, job, identity, claimed_at, stopped, abandoned))
+        heartbeat.start()
     failed = False
     try:
         result = execute(job["kind"], source)
     except InvalidInput as error:
         failed, result = True, str(error)
-    try:
-        request("/finish", {"id": job["id"], "lease": job["lease"],
-                            "result": result, "failed": failed}, credentials=credentials)
-    except HTTPError as error:
-        if error.code != 409:
-            raise
+    finally:
+        stopped.set()
+        if heartbeat is not None:
+            heartbeat.join()
+    if abandoned.is_set():
+        return True
+    completion = dict(identity, result=result, failed=failed)
+    for attempt in range(3):
+        try:
+            request("/finish", completion, credentials=credentials)
+            break
+        except HTTPError as error:
+            if error.code in (401, 409):
+                break
+            if error.code != 503 or attempt == 2:
+                raise
+            time.sleep(retry_delay(error))
     return True
 
 
@@ -394,7 +490,7 @@ def main():
             except HTTPError as error:
                 if args.once or error.code < 500:
                     raise
-                time.sleep(2)
+                time.sleep(retry_delay(error) if error.code == 503 else 2)
                 continue
             except (OSError, HTTPException):
                 if args.once:

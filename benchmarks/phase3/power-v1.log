@@ -1,0 +1,5 @@
+expired-finish {'line 5: finish accepted after expiry': 60}
+no-lease-id {'line 4: wrong attempt token or lease': 60}
+claim-live-task {'line 4: reassignment before expiry': 60}
+expired-renew {'line 5: renew accepted after expiry': 60}
+revoke-keeps-lease {'line 5: revoked task has active lease': 60}

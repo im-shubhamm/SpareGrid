@@ -1,0 +1,9 @@
+{
+  "commit": "1affe930bbd1e68ee315516bd0516f7f74ed8fda",
+  "os": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.3",
+  "cpu": "arm64",
+  "cores": 8,
+  "lease_seconds": 0.8,
+  "first_seed": 73001
+}
