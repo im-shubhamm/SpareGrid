@@ -297,9 +297,9 @@ def retry_delay(error):
     return min(5, max(1, int(value))) if value.isascii() and value.isdecimal() and len(value) <= 2 else 2
 
 
-def keep_lease(credentials, job, identity, claimed_at, stopped, abandoned):
+def keep_lease(credentials, job, identity, confirmed_deadline, stopped, abandoned):
     interval = job["lease_seconds"] / 3
-    deadline = claimed_at + job["remaining_seconds"]
+    deadline = confirmed_deadline[0]
     delay = min(interval, job["remaining_seconds"] / 3)
     while not stopped.wait(delay):
         started = time.monotonic()
@@ -321,6 +321,7 @@ def keep_lease(credentials, job, identity, claimed_at, stopped, abandoned):
                 abandoned.set()
                 return
             deadline = started + reply["remaining_seconds"]
+            confirmed_deadline[0] = deadline
             delay = min(interval, reply["remaining_seconds"] / 3)
         delay = min(delay, max(0, deadline - time.monotonic()))
 
@@ -335,10 +336,14 @@ def work_once(credentials, kinds, availability="ready"):
     identity = {"id": job["id"], "lease": job["lease"]}
     stopped, abandoned = Event(), Event()
     heartbeat = None
+    confirmed_deadline = None
     if job.get("protocol_version") == 2:
         identity.update(protocol_version=2, attempt=job["attempt"])
+        # The heartbeat publishes acknowledged deadlines here. The foreground
+        # reads the final value after joining the heartbeat thread.
+        confirmed_deadline = [claimed_at + job["remaining_seconds"]]
         heartbeat = Thread(target=keep_lease,
-                           args=(credentials, job, identity, claimed_at, stopped, abandoned))
+                           args=(credentials, job, identity, confirmed_deadline, stopped, abandoned))
         heartbeat.start()
     failed = False
     try:
@@ -352,16 +357,36 @@ def work_once(credentials, kinds, availability="ready"):
     if abandoned.is_set():
         return True
     completion = dict(identity, result=result, failed=failed)
-    for attempt in range(3):
+    unavailable = 0
+    retrying_transport = False
+    while True:
+        timeout = 5
+        if retrying_transport:
+            remaining = confirmed_deadline[0] - time.monotonic()
+            if remaining <= 0:
+                break
+            timeout = min(timeout, remaining)
         try:
-            request("/finish", completion, credentials=credentials)
+            request("/finish", completion, credentials=credentials, timeout=timeout)
             break
         except HTTPError as error:
             if error.code in (401, 409):
                 break
-            if error.code != 503 or attempt == 2:
+            unavailable += 1
+            if error.code != 503 or unavailable == 3:
                 raise
-            time.sleep(retry_delay(error))
+            delay = retry_delay(error)
+            if retrying_transport and delay >= confirmed_deadline[0] - time.monotonic():
+                break
+            time.sleep(delay)
+        except (OSError, HTTPException):
+            if confirmed_deadline is None:
+                raise
+            retrying_transport = True
+            delay = 0.25
+            if delay >= confirmed_deadline[0] - time.monotonic():
+                break
+            time.sleep(delay)
     return True
 
 
