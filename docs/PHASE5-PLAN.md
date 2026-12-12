@@ -173,3 +173,26 @@ failure experiment. The checker must accept a genuine restart-spanning
 history and reject a copy with a corrupted post-restart attempt. Observe
 the stock worker after a dropped finish reply, then probe exact replay
 separately. Propose any worker retry change separately for review.
+
+### Approved full campaign
+
+The driver pairs each crash trial with an uninterrupted control using the
+same seed, files, lease duration, worker count and compute delay. It
+alternates whether crash or control runs first. It schedules five short
+and five long outages per main write boundary, and separate audit and
+repeated-startup cohorts. In the repeated cohort it kills the original
+process at a committed claim, then kills a replacement before listen.
+Ten long trials use the stock 20-second lease. The finish-after arm
+repeats the same ten seeds with the stock worker and its own controls.
+
+Worker traces bracket each finish at the kill, count transport failures
+overlapping that boundary and identify identical retries by the exact
+payload and worker. The report states how many of those retries return
+200 or 409. Wasted-compute ratios normalize the run's total wasted
+computations by the number of disconnected finishes for that kill.
+
+The hooks-off comparison uses sequential A,B,B,A,A,B windows per worker
+count, pairing the stock and patched versions by workload seed. The full
+chart-free results report distinguishes time to listening, time to the
+first coordinator-recorded worker response decision, worker retry gaps,
+and completion delay relative to each uninterrupted control.

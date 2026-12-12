@@ -52,7 +52,7 @@ It uses temporary loopback HTTP servers and SQLite databases.
 | Worker crash or slow worker | A compatible worker can reclaim after expiry. The first worker may keep executing if merely slow, but its expired lease cannot commit. |
 | Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A repeat claim retrieves an existing compatible lease after a lost reply. The worker retries the same completion on HTTP 503. A protocol 2 worker also retries an identical finish after a transport error while its last confirmed monotonic lease budget permits. HTTP 401 and 409 stop completion retries. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
 | Worker partition | The worker cannot reach the coordinator. Its lease can expire and be reassigned. Upon healing, a stale finish cannot overwrite the accepted result. The worker may keep computing during the partition. |
-| Coordinator process crash and restart | The design persists assignments, results, and deadlines in SQLite. A restart on the same healthy database can use persisted state and deadlines. Crash-at-each-write-boundary behavior remains to be measured. |
+| Coordinator process crash and restart | The design persists assignments, results, and deadlines in SQLite. A restart on the same healthy database can use persisted state and deadlines. The Phase 5 harness exercises named write boundaries under injected SIGKILL on one machine with the database and WAL retained. |
 | Database loss, disk corruption, host power loss | No replicas or failover coordinator exist. WAL and synchronous NORMAL support process-crash recovery, but an acknowledged transaction can be lost after power loss or OS crash. No zero-loss promise applies to those faults. |
 | Byzantine workers, clock attacks, multiple coordinators | Outside the supported model. Paired workers are trusted to return correct results. Coordinator wall-clock jumps can shift lease behavior. A second coordinator against the same or a copied database is outside the deployment model. |
 
@@ -107,9 +107,9 @@ are not eligible for renewal.
 The regression suite exercises expiry and reclaim, stale HTTP 409,
 concurrent claims by eight workers, pause, revocation, idempotent finish,
 HTTP 503 under SQLite contention, lost claim replies, heartbeat renewal,
-renewal limits, and a SIGSTOP/SIGCONT worker with a stale lease. Network fault injection, coordinator
-crash recovery, external side-effect fencing, and multi-host guarantees
-require their own evidence. The README's existing recovery wording reflects
+renewal limits, and a SIGSTOP/SIGCONT worker with a stale lease. General network faults, external-side-effect fencing, and multi-host
+guarantees require separate evidence. The Phase 5 process-crash model
+is described below. The README's existing recovery wording reflects
 lease expiry and reassignment. Its recorded AWS replay describes multiple
 worker processes on a single Mac, and its GitHub Actions drill describes a
 Mac and a hosted runner.
@@ -158,7 +158,7 @@ at the first violation and keeps the seed, server history and worker logs.
 The fault runs use subprocesses and short leases on one machine. Their
 deadlines are separate from the stock 20-second recovery measurements.
 Network fault injection, coordinator crash recovery, and multi-host
-execution remain untested by the checker suite.
+execution remain outside the Phase 3 campaign.
 
 ### Audit acknowledgement and recovery measurements
 
@@ -222,3 +222,36 @@ python3 tools/mutate_history.py /tmp/sparegrid-power-new
 python3 tools/concurrent_history.py /tmp/sparegrid-concurrent-new --seed 74001 --runs 100
 python3 tools/check_history.py /tmp/sparegrid-concurrent-new/74001/history.jsonl --require-terminal
 ```
+
+## Phase 5 coordinator process crash
+
+The crash harness runs the normal threaded HTTP handler with optional
+benchmark-only write gates and records committed changes in SQLite.
+It kills the coordinator with SIGKILL on a single machine, starts a
+replacement on the same loopback address, and retains the database,
+WAL, paired worker processes and credentials. It measures OS-process
+failure while the OS and storage remain running. Power loss, OS crash,
+disk corruption, general network faults and multiple hosts are outside
+this campaign.
+
+A crash before commit leaves the prior transaction state. A finish
+committed before a dropped reply may be acknowledged by an identical
+authenticated retry without a second terminal effect. The worker uses
+the latest acknowledged lease deadline to bound that retry. A reply
+that never arrived can still leave an owner batch committed, and there
+is no submission idempotency key. Reconcile the original submission
+before retrying its POST.
+
+The checker validates ordered committed effects and reconciles the final
+snapshot, while an independent input manifest checks outputs and the
+driver monitors acknowledged results and HTTP errors. Transaction
+history alone cannot reveal a dropped reply or an idempotent response
+that changed no row. The serialized request observer can miss a file
+append if the process dies after database commit. The separate
+serialized append probe checks that window.
+
+The [full campaign](../benchmarks/phase5/FULL-RESULTS.md) compared 100
+patched crash trials with matched controls across the eight write
+boundaries, the transactional audit append, and interrupted startup.
+It validated 1,433 checksum outputs on one machine. The fault model and
+evidence do not extend to losing the storage device or its OS buffers.

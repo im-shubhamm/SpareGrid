@@ -1,0 +1,4 @@
+{"at": 1159554.533647208, "seed": 76200, "mutant": "early-finish", "caught": true, "reason": "acknowledged_finish_missing"}
+{"at": 1159557.234509, "seed": 76201, "mutant": "omit-terminal", "caught": true, "reason": "line 31: accepted outcome missing terminal event"}
+{"at": 1159557.794002041, "seed": 76202, "mutant": "reset-attempt", "caught": true, "reason": "line 23: non-increasing attempt token"}
+{"at": 1159558.259882291, "seed": 76203, "mutant": "live-reassign", "caught": true, "reason": "line 15: reassignment before expiry"}

@@ -18,6 +18,7 @@ flowchart LR
     subgraph Pool["single coordinator process, single SQLite file"]
         API["Threaded coordinator"] --> DB[("SQLite: tasks, leases, results")]
     end
+    Restart["Operator restarts coordinator"] -. "opens the same SQLite DB and WAL" .-> API
     Owner -->|Submit and download| API
     W1 <-->|"claim, renew, finish (lease + attempt token)"| API
     W2 <-->|"claim, renew, finish (lease + attempt token)"| API
@@ -28,7 +29,7 @@ flowchart LR
 
 ### Known limits
 
-SpareGrid uses one coordinator process and one SQLite file, so there is no automatic failover if the coordinator dies. Workers are trusted to return correct results. Work may execute more than once after a lease expires. The current checks do not cover network faults, coordinator crash recovery, multiple physical worker hosts, or external side effects.
+SpareGrid uses one coordinator process and one SQLite file, so there is no automatic failover if the coordinator dies. Workers are trusted to return correct results. Work may execute more than once after a lease expires. Batch submission has no submission idempotency key. Coordinator crash checks cover injected SIGKILL and restart on one machine over loopback, with the database and WAL retained. Power loss, OS crashes, disk corruption, general network faults, multiple physical worker hosts, and external side effects are outside those checks.
 
 ## Guarantees and how they are tested
 
@@ -37,6 +38,7 @@ SpareGrid uses one coordinator process and one SQLite file, so there is no autom
 | Expired work can be reclaimed. Renewal lets a longer task finish while its lease remains valid. | [Expiry and renewal tests](tests/test_lease_renewal.py) and [reclaim test](tests/test_coordinator.py) | Unit tests over local HTTP and SQLite |
 | Only the current authorized lease may commit a result. A stale result gets HTTP 409 for an authorized worker. | [Fencing tests](tests/test_lease_renewal.py), [mutation probes](benchmarks/phase3/POWER-CHECK.md), and [concurrent mutation probes](benchmarks/phase3/CONCURRENT-POWER-CHECK.md) | Unit test, serialized history, concurrent history |
 | A task stores at most one terminal outcome and event. Repeating an identical accepted finish does not add another. | [Eight-claimer and retry tests](tests/test_coordinator.py), [checker](tools/check_history.py), and [concurrent fault driver](tools/concurrent_history.py) | Unit test, serialized history, concurrent history plus HTTP observations |
+| A coordinator process kill preserves committed task effects when it restarts with the retained SQLite database and WAL. An identical finish can be retried within the worker's confirmed lease budget. | [Crash campaign and manifest checks](benchmarks/phase5/FULL-RESULTS.md), [worker retry tests](tests/test_finish_transport.py), and [Phase 3 checker](tools/check_history.py) | Local SIGKILL injection, acknowledged-outcome reconciliation, and committed transaction history |
 | Pause blocks new claims. Revocation blocks the worker and expires held work. | [Pause and revocation tests](tests/test_coordinator.py) and [revocation mutation](benchmarks/phase3/POWER-CHECK.md) | Unit test, serialized history |
 | A drained test batch accounts for every submitted task and stores the expected output. | [Independent checksum oracle and final-state check](tools/concurrent_history.py) | Concurrent history plus output recomputation |
 
@@ -48,6 +50,7 @@ The acceptance guarantee covers results written to the coordinator. See the [fai
 |---|---|---|
 | Serialized seeded fault injection | `1affe930bbd1e68ee315516bd0516f7f74ed8fda` | **200 runs, 200 checksums**, 54 injected worker crashes, 73 pauses, 127 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/randomized-v2/runs.jsonl) |
 | Concurrent seeded fault injection | `8dc707908ba134af702f86d82f1a11d00097a86d` | **100 runs, 1,469 checksums**, 100 injected worker crashes, 100 pauses, 200 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/concurrent-v1/runs.jsonl) |
+| Coordinator process crash and restart | `dba97f62f3068682c393f1da1646b7ca02e87dfb` | **100 paired crash trials, 110 coordinator SIGKILLs, 1,433 verified checksums** on one machine over loopback. No lost, corrupted, or double-accepted result was observed. [Full results and raw data](benchmarks/phase5/FULL-RESULTS.md) |
 
 The public replay documents a separate historical AWS run with an AWS coordinator and multiple worker processes on one Mac. The GitHub Actions drill demonstrated a handoff from a Mac to a hosted Linux runner. Neither is a multi-machine performance benchmark. [AWS replay data](evidence/compute/aws-worker-handoff.json) · [GitHub Actions run evidence](evidence/compute/github-actions-cross-host-recovery.json)
 

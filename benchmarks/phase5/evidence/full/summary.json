@@ -1,0 +1,1392 @@
+{
+  "machine": {
+    "machine": "macOS-26.2-arm64-arm-64bit-Mach-O",
+    "cores": 8,
+    "python": "3.13.3",
+    "sqlite": "3.49.1",
+    "stock": "c1098038d6127020ae2335801c365d8d65cfd70c",
+    "patched": "dba97f62f3068682c393f1da1646b7ca02e87dfb",
+    "harness": "51fed2eabc80e5f299f53c26dec5f5ac30c1e865"
+  },
+  "patched_runs": 100,
+  "seeds": [
+    76000,
+    76001,
+    76002,
+    76003,
+    76004,
+    76005,
+    76006,
+    76007,
+    76008,
+    76009,
+    76010,
+    76011,
+    76012,
+    76013,
+    76014,
+    76015,
+    76016,
+    76017,
+    76018,
+    76019,
+    76020,
+    76021,
+    76022,
+    76023,
+    76024,
+    76025,
+    76026,
+    76027,
+    76028,
+    76029,
+    76030,
+    76031,
+    76032,
+    76033,
+    76034,
+    76035,
+    76036,
+    76037,
+    76038,
+    76039,
+    76040,
+    76041,
+    76042,
+    76043,
+    76044,
+    76045,
+    76046,
+    76047,
+    76048,
+    76049,
+    76050,
+    76051,
+    76052,
+    76053,
+    76054,
+    76055,
+    76056,
+    76057,
+    76058,
+    76059,
+    76060,
+    76061,
+    76062,
+    76063,
+    76064,
+    76065,
+    76066,
+    76067,
+    76068,
+    76069,
+    76070,
+    76071,
+    76072,
+    76073,
+    76074,
+    76075,
+    76076,
+    76077,
+    76078,
+    76079,
+    76080,
+    76081,
+    76082,
+    76083,
+    76084,
+    76085,
+    76086,
+    76087,
+    76088,
+    76089,
+    76090,
+    76091,
+    76092,
+    76093,
+    76094,
+    76095,
+    76096,
+    76097,
+    76098,
+    76099
+  ],
+  "tasks": 1433,
+  "controls": 110,
+  "repeated_kill_runs": 10,
+  "kills_by_boundary_outage_lease": [
+    {
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 3
+    },
+    {
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 20,
+      "kills": 2
+    },
+    {
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 3
+    },
+    {
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 20,
+      "kills": 2
+    },
+    {
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 8
+    },
+    {
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 20,
+      "kills": 2
+    },
+    {
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 10
+    },
+    {
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 3
+    },
+    {
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 20,
+      "kills": 2
+    },
+    {
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 3
+    },
+    {
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 20,
+      "kills": 2
+    },
+    {
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "kills": 5
+    },
+    {
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "kills": 5
+    }
+  ],
+  "per_kill": [
+    {
+      "seed": 76000,
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1279704999178648,
+      "accepted_s": 2.091278666863218
+    },
+    {
+      "seed": 76001,
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09830762492492795,
+      "accepted_s": 2.0887323329225183
+    },
+    {
+      "seed": 76002,
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.13318283297121525,
+      "accepted_s": 2.0774804579559714
+    },
+    {
+      "seed": 76003,
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10355324996635318,
+      "accepted_s": 2.1089689161162823
+    },
+    {
+      "seed": 76004,
+      "boundary": "/batches:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.12547699990682304,
+      "accepted_s": 2.0990014169365168
+    },
+    {
+      "seed": 76005,
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.684482916956767,
+      "accepted_s": 6.154547791928053
+    },
+    {
+      "seed": 76006,
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.679090291960165,
+      "accepted_s": 6.135434791911393
+    },
+    {
+      "seed": 76007,
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.6676419579889625,
+      "accepted_s": 6.146397791104391
+    },
+    {
+      "seed": 76008,
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.731007083086297,
+      "accepted_s": 22.407527916133404
+    },
+    {
+      "seed": 76009,
+      "boundary": "/batches:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.70791337499395,
+      "accepted_s": 22.364363082917407
+    },
+    {
+      "seed": 76010,
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09717420884408057,
+      "accepted_s": 2.0788309590425342
+    },
+    {
+      "seed": 76011,
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.116973000112921,
+      "accepted_s": 2.081453332910314
+    },
+    {
+      "seed": 76012,
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.13654654193669558,
+      "accepted_s": 2.0868622499983758
+    },
+    {
+      "seed": 76013,
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09780300012789667,
+      "accepted_s": 2.0890565421432257
+    },
+    {
+      "seed": 76014,
+      "boundary": "/batches:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1203735419549048,
+      "accepted_s": 2.0823496670927852
+    },
+    {
+      "seed": 76015,
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.680122874910012,
+      "accepted_s": 6.143288790946826
+    },
+    {
+      "seed": 76016,
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.700830374844372,
+      "accepted_s": 6.140697707887739
+    },
+    {
+      "seed": 76017,
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.672639042139053,
+      "accepted_s": 6.153857417171821
+    },
+    {
+      "seed": 76018,
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.71935004205443,
+      "accepted_s": 22.356129416963086
+    },
+    {
+      "seed": 76019,
+      "boundary": "/batches:after",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.730803583050147,
+      "accepted_s": 22.381524958182126
+    },
+    {
+      "seed": 76020,
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09851187490858138,
+      "accepted_s": 2.0327888750471175
+    },
+    {
+      "seed": 76021,
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09525733417831361,
+      "accepted_s": 2.0471782500389963
+    },
+    {
+      "seed": 76022,
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10286954208277166,
+      "accepted_s": 2.0361621249467134
+    },
+    {
+      "seed": 76023,
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.0976005420088768,
+      "accepted_s": 2.027336624916643
+    },
+    {
+      "seed": 76024,
+      "boundary": "/claim:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09660079190507531,
+      "accepted_s": 2.041096542030573
+    },
+    {
+      "seed": 76025,
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.680085625033826,
+      "accepted_s": 6.0873440420255065
+    },
+    {
+      "seed": 76026,
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.676760457921773,
+      "accepted_s": 6.097053415840492
+    },
+    {
+      "seed": 76027,
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.6901270831003785,
+      "accepted_s": 6.08860050002113
+    },
+    {
+      "seed": 76028,
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.717126291943714,
+      "accepted_s": 22.310569166904315
+    },
+    {
+      "seed": 76029,
+      "boundary": "/claim:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.70307937497273,
+      "accepted_s": 22.31813641707413
+    },
+    {
+      "seed": 76030,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09628304094076157,
+      "accepted_s": 0.18589099985547364
+    },
+    {
+      "seed": 76031,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10421358305029571,
+      "accepted_s": 0.19377145799808204
+    },
+    {
+      "seed": 76032,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09276437503285706,
+      "accepted_s": 0.1826639159116894
+    },
+    {
+      "seed": 76033,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10648208297789097,
+      "accepted_s": 0.1870447499677539
+    },
+    {
+      "seed": 76034,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.0965805840678513,
+      "accepted_s": 0.19201216707006097
+    },
+    {
+      "seed": 76035,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.706734208157286,
+      "accepted_s": 5.880407750140876
+    },
+    {
+      "seed": 76036,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.696481917053461,
+      "accepted_s": 5.88103466713801
+    },
+    {
+      "seed": 76037,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.694878207985312,
+      "accepted_s": 5.887871207902208
+    },
+    {
+      "seed": 76038,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.71001979196444,
+      "accepted_s": 22.025249416939914
+    },
+    {
+      "seed": 76039,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.729598375037313,
+      "accepted_s": 21.823728417046368
+    },
+    {
+      "seed": 76040,
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11027145804837346,
+      "accepted_s": 0.28367700008675456
+    },
+    {
+      "seed": 76041,
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.13240433298051357,
+      "accepted_s": 0.27643233304843307
+    },
+    {
+      "seed": 76042,
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1305131248664111,
+      "accepted_s": 0.2810147919226438
+    },
+    {
+      "seed": 76043,
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10809487500227988,
+      "accepted_s": 0.2779843749012798
+    },
+    {
+      "seed": 76044,
+      "boundary": "/renew:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11691995896399021,
+      "accepted_s": 0.2833526670001447
+    },
+    {
+      "seed": 76045,
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.704839083133265,
+      "accepted_s": 5.647513500181958
+    },
+    {
+      "seed": 76046,
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.6929054581560194,
+      "accepted_s": 5.693052708171308
+    },
+    {
+      "seed": 76047,
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.709871290950105,
+      "accepted_s": 5.685319208074361
+    },
+    {
+      "seed": 76048,
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.709949209121987,
+      "accepted_s": 21.327569500077516
+    },
+    {
+      "seed": 76049,
+      "boundary": "/renew:before",
+      "outage": "long",
+      "lease_s": 20,
+      "listening_s": 20.713594540953636,
+      "accepted_s": 21.277120040962473
+    },
+    {
+      "seed": 76050,
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1538705830462277,
+      "accepted_s": 0.27488320809789
+    },
+    {
+      "seed": 76051,
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11437683296389878,
+      "accepted_s": 0.2769577910657972
+    },
+    {
+      "seed": 76052,
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.12560387491248548,
+      "accepted_s": 0.2784511670470238
+    },
+    {
+      "seed": 76053,
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11230825004167855,
+      "accepted_s": 0.2847702498547733
+    },
+    {
+      "seed": 76054,
+      "boundary": "/renew:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11856487509794533,
+      "accepted_s": 0.28282575006596744
+    },
+    {
+      "seed": 76055,
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.694212166825309,
+      "accepted_s": 5.687221374828368
+    },
+    {
+      "seed": 76056,
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.685607291990891,
+      "accepted_s": 5.680680167162791
+    },
+    {
+      "seed": 76057,
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.695181709015742,
+      "accepted_s": 5.697099583921954
+    },
+    {
+      "seed": 76058,
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.710834207944572,
+      "accepted_s": 5.668763207970187
+    },
+    {
+      "seed": 76059,
+      "boundary": "/renew:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.7002146248705685,
+      "accepted_s": 5.6974462498910725
+    },
+    {
+      "seed": 76060,
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11722358292900026,
+      "accepted_s": 0.28153079096227884
+    },
+    {
+      "seed": 76061,
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10786029184237123,
+      "accepted_s": 0.2782583748921752
+    },
+    {
+      "seed": 76062,
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09815029194578528,
+      "accepted_s": 0.28458237485028803
+    },
+    {
+      "seed": 76063,
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10948395798914135,
+      "accepted_s": 0.28382308315485716
+    },
+    {
+      "seed": 76064,
+      "boundary": "/finish:before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10801612492650747,
+      "accepted_s": 0.27475474984385073
+    },
+    {
+      "seed": 76065,
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.682926833163947,
+      "accepted_s": 5.687059625051916
+    },
+    {
+      "seed": 76066,
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.709440709091723,
+      "accepted_s": 5.680616917088628
+    },
+    {
+      "seed": 76067,
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.690260375151411,
+      "accepted_s": 5.693828708957881
+    },
+    {
+      "seed": 76068,
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.7087633749470115,
+      "accepted_s": 5.744927749969065
+    },
+    {
+      "seed": 76069,
+      "boundary": "/finish:before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.69638920808211,
+      "accepted_s": 5.683277874952182
+    },
+    {
+      "seed": 76070,
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.12299070903100073,
+      "accepted_s": 0.27880587498657405
+    },
+    {
+      "seed": 76071,
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1016713751014322,
+      "accepted_s": 0.27948050014674664
+    },
+    {
+      "seed": 76072,
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1095830409321934,
+      "accepted_s": 0.290235250024125
+    },
+    {
+      "seed": 76073,
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10684370878152549,
+      "accepted_s": 0.27691116696223617
+    },
+    {
+      "seed": 76074,
+      "boundary": "/finish:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11128483316861093,
+      "accepted_s": 0.2863315830472857
+    },
+    {
+      "seed": 76075,
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.686629500007257,
+      "accepted_s": 5.712708208011463
+    },
+    {
+      "seed": 76076,
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.706168459029868,
+      "accepted_s": 5.70527454209514
+    },
+    {
+      "seed": 76077,
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.689245334127918,
+      "accepted_s": 5.692839042050764
+    },
+    {
+      "seed": 76078,
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.709987167036161,
+      "accepted_s": 5.6765367921907455
+    },
+    {
+      "seed": 76079,
+      "boundary": "/finish:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.688280790811405,
+      "accepted_s": 5.688333415891975
+    },
+    {
+      "seed": 76080,
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1098907080013305,
+      "accepted_s": 0.28312154207378626
+    },
+    {
+      "seed": 76081,
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11070037493482232,
+      "accepted_s": 0.2873323748353869
+    },
+    {
+      "seed": 76082,
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10729104210622609,
+      "accepted_s": 0.28306295815855265
+    },
+    {
+      "seed": 76083,
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1407405419740826,
+      "accepted_s": 0.2772504589520395
+    },
+    {
+      "seed": 76084,
+      "boundary": "audit-before",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1244889588560909,
+      "accepted_s": 0.2821909999474883
+    },
+    {
+      "seed": 76085,
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.701614958001301,
+      "accepted_s": 5.677325875032693
+    },
+    {
+      "seed": 76086,
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.681233708979562,
+      "accepted_s": 5.709164124913514
+    },
+    {
+      "seed": 76087,
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.672475249972194,
+      "accepted_s": 5.712772083003074
+    },
+    {
+      "seed": 76088,
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.687337917042896,
+      "accepted_s": 5.664225958054885
+    },
+    {
+      "seed": 76089,
+      "boundary": "audit-before",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.678479125024751,
+      "accepted_s": 5.674810874974355
+    },
+    {
+      "seed": 76090,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.22168175014667213,
+      "accepted_s": 0.4636189581360668
+    },
+    {
+      "seed": 76090,
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10912237502634525,
+      "accepted_s": 0.3510595830157399
+    },
+    {
+      "seed": 76091,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.2098066247999668,
+      "accepted_s": 2.0441999998874962
+    },
+    {
+      "seed": 76091,
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10421658400446177,
+      "accepted_s": 1.9386099590919912
+    },
+    {
+      "seed": 76092,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.1749685830436647,
+      "accepted_s": 0.18538962514139712
+    },
+    {
+      "seed": 76092,
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.09567304095253348,
+      "accepted_s": 0.10609408305026591
+    },
+    {
+      "seed": 76093,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.19885633303783834,
+      "accepted_s": 0.19063166715204716
+    },
+    {
+      "seed": 76093,
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.10233949986286461,
+      "accepted_s": 0.09411483397707343
+    },
+    {
+      "seed": 76094,
+      "boundary": "/claim:after",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.23010887508280575,
+      "accepted_s": 0.23854487505741417
+    },
+    {
+      "seed": 76094,
+      "boundary": "startup",
+      "outage": "short",
+      "lease_s": 4,
+      "listening_s": 0.11482691718265414,
+      "accepted_s": 0.12326291715726256
+    },
+    {
+      "seed": 76095,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.6696669578086585,
+      "accepted_s": 5.857092290883884
+    },
+    {
+      "seed": 76095,
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.5879427078180015,
+      "accepted_s": 5.775368040893227
+    },
+    {
+      "seed": 76096,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.671508291969076,
+      "accepted_s": 5.8659551669843495
+    },
+    {
+      "seed": 76096,
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.565172625007108,
+      "accepted_s": 5.7596195000223815
+    },
+    {
+      "seed": 76097,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.689430834027007,
+      "accepted_s": 5.869261916959658
+    },
+    {
+      "seed": 76097,
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.602950375061482,
+      "accepted_s": 5.782781457994133
+    },
+    {
+      "seed": 76098,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.691881500184536,
+      "accepted_s": 5.906906499993056
+    },
+    {
+      "seed": 76098,
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.603150667157024,
+      "accepted_s": 5.818175666965544
+    },
+    {
+      "seed": 76099,
+      "boundary": "/claim:after",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.6842556251212955,
+      "accepted_s": 5.858902041101828
+    },
+    {
+      "seed": 76099,
+      "boundary": "startup",
+      "outage": "long",
+      "lease_s": 4,
+      "listening_s": 4.596231917152181,
+      "accepted_s": 5.770878333132714
+    }
+  ],
+  "kill_to_listening_s": {
+    "n": 110,
+    "min": 0.09276437503285706,
+    "median": 2.397640750044957,
+    "p95": 20.713594540953636,
+    "max": 20.731007083086297
+  },
+  "kill_to_first_coordinator_request_s": {
+    "n": 110,
+    "min": 0.09411483397707343,
+    "median": 3.87824120814912,
+    "p95": 22.310569166904315,
+    "max": 22.407527916133404
+  },
+  "paired_completion_delay_s": {
+    "n": 100,
+    "min": -0.0948256659321487,
+    "median": 3.999856084003113,
+    "p95": 22.30484062479809,
+    "max": 28.024859375087544
+  },
+  "last_kill_to_listening_s": {
+    "n": 100,
+    "min": 0.09276437503285706,
+    "median": 2.3595216040266678,
+    "p95": 20.713594540953636,
+    "max": 20.731007083086297
+  },
+  "last_kill_to_first_coordinator_request_s": {
+    "n": 100,
+    "min": 0.09411483397707343,
+    "median": 3.87824120814912,
+    "p95": 22.310569166904315,
+    "max": 22.407527916133404
+  },
+  "worker_transport_gap_s": {
+    "n": 2257,
+    "min": 8.691614493727684e-05,
+    "median": 0.26009087497368455,
+    "p95": 2.009655209025368,
+    "max": 2.0128622089978307
+  },
+  "stock_20_s_subset": {
+    "seeds": [
+      76008,
+      76009,
+      76018,
+      76019,
+      76028,
+      76029,
+      76038,
+      76039,
+      76048,
+      76049
+    ],
+    "delay_s": {
+      "n": 10,
+      "min": 22.028872583061457,
+      "median": 22.307029770454392,
+      "p95": 28.024859375087544,
+      "max": 28.024859375087544
+    }
+  },
+  "finish_after": {
+    "stock": {
+      "seeds": [
+        76070,
+        76071,
+        76072,
+        76073,
+        76074,
+        76075,
+        76076,
+        76077,
+        76078,
+        76079
+      ],
+      "metrics": {
+        "in_flight": {
+          "n": 10,
+          "min": 1,
+          "median": 1.5,
+          "p95": 6,
+          "max": 6
+        },
+        "disconnected": {
+          "n": 10,
+          "min": 1,
+          "median": 1.5,
+          "p95": 6,
+          "max": 6
+        },
+        "waste_per_disconnected_finish": {
+          "n": 10,
+          "min": 0.0,
+          "median": 0.25,
+          "p95": 0.8333333333333334,
+          "max": 0.8333333333333334
+        },
+        "identical_retries": {
+          "n": 10,
+          "min": 0,
+          "median": 0.0,
+          "p95": 0,
+          "max": 0
+        },
+        "retry_200": {
+          "n": 10,
+          "min": 0,
+          "median": 0.0,
+          "p95": 0,
+          "max": 0
+        },
+        "retry_409": {
+          "n": 10,
+          "min": 0,
+          "median": 0.0,
+          "p95": 0,
+          "max": 0
+        }
+      }
+    },
+    "patched": {
+      "seeds": [
+        76070,
+        76071,
+        76072,
+        76073,
+        76074,
+        76075,
+        76076,
+        76077,
+        76078,
+        76079
+      ],
+      "metrics": {
+        "in_flight": {
+          "n": 10,
+          "min": 1,
+          "median": 1.0,
+          "p95": 4,
+          "max": 4
+        },
+        "disconnected": {
+          "n": 10,
+          "min": 1,
+          "median": 1.0,
+          "p95": 3,
+          "max": 3
+        },
+        "waste_per_disconnected_finish": {
+          "n": 10,
+          "min": 0.0,
+          "median": 0.0,
+          "p95": 0.6666666666666666,
+          "max": 0.6666666666666666
+        },
+        "identical_retries": {
+          "n": 10,
+          "min": 1,
+          "median": 8.0,
+          "p95": 39,
+          "max": 39
+        },
+        "retry_200": {
+          "n": 10,
+          "min": 0,
+          "median": 0.5,
+          "p95": 3,
+          "max": 3
+        },
+        "retry_409": {
+          "n": 10,
+          "min": 0,
+          "median": 0.0,
+          "p95": 0,
+          "max": 0
+        }
+      }
+    }
+  },
+  "mutations": [
+    {
+      "at": 1159554.533647208,
+      "seed": 76200,
+      "mutant": "early-finish",
+      "caught": true,
+      "reason": "acknowledged_finish_missing"
+    },
+    {
+      "at": 1159557.234509,
+      "seed": 76201,
+      "mutant": "omit-terminal",
+      "caught": true,
+      "reason": "line 31: accepted outcome missing terminal event"
+    },
+    {
+      "at": 1159557.794002041,
+      "seed": 76202,
+      "mutant": "reset-attempt",
+      "caught": true,
+      "reason": "line 23: non-increasing attempt token"
+    },
+    {
+      "at": 1159558.259882291,
+      "seed": 76203,
+      "mutant": "live-reassign",
+      "caught": true,
+      "reason": "line 15: reassignment before expiry"
+    }
+  ],
+  "hooks_off": {
+    "main-1": {
+      "n": 3,
+      "min": 27.133333333333333,
+      "median": 27.516666666666666,
+      "p95": 27.666666666666668,
+      "max": 27.666666666666668
+    },
+    "patched-1": {
+      "n": 3,
+      "min": 27.466666666666665,
+      "median": 27.733333333333334,
+      "p95": 27.733333333333334,
+      "max": 27.733333333333334
+    },
+    "main-8": {
+      "n": 3,
+      "min": 80.18333333333334,
+      "median": 80.3,
+      "p95": 86.38333333333334,
+      "max": 86.38333333333334
+    },
+    "patched-8": {
+      "n": 3,
+      "min": 80.0,
+      "median": 81.95,
+      "p95": 83.55,
+      "max": 83.55
+    }
+  }
+}

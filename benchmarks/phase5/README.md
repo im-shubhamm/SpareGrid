@@ -1,5 +1,7 @@
 # Coordinator crash smoke campaign
 
+See the [full paired campaign and hooks-off comparison](FULL-RESULTS.md).
+
 Source under test is `c1098038d6127020ae2335801c365d8d65cfd70c`. The production
 coordinator, worker, and checker files are unchanged. Run these commands on a
 single machine, from the repository root. Each output path must be new.
