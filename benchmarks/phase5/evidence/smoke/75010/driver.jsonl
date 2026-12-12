@@ -1,0 +1,8 @@
+{"at": 1148851.058341958, "started": "original", "point": "/claim:after"}
+{"at": 1148851.168437833, "ready": "original"}
+{"at": 1148851.369175958, "path": "/batches", "acknowledged": true, "result": {"id": "af39628a91914ddabf83b03d571f22e7"}}
+{"at": 1148851.439451583, "killed": {"point": "/claim:after", "at": 1148851.432414708, "id": "5240c8eb7c5146e2af29bb9ea161c7b0", "kill_at": 1148851.435537208, "generation": "original"}}
+{"at": 1148851.441414833, "started": "interrupted-startup", "point": "startup"}
+{"at": 1148851.544611375, "killed": {"point": "startup", "at": 1148851.521170041, "kill_at": 1148851.543214125, "generation": "interrupted-startup"}}
+{"at": 1148855.989805958, "started": "restarted", "point": "observe-only"}
+{"at": 1148856.115233208, "ready": "restarted"}

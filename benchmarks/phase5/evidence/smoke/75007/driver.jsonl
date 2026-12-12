@@ -1,0 +1,6 @@
+{"at": 1148840.009149666, "started": "original", "point": "/finish:before"}
+{"at": 1148840.150833333, "ready": "original"}
+{"at": 1148840.367202625, "path": "/batches", "acknowledged": true, "result": {"id": "d8e9d6c54cdb457f81fef0ec384a78ed"}}
+{"at": 1148840.674325166, "killed": {"point": "/finish:before", "at": 1148840.652061166, "kill_at": 1148840.6704585, "generation": "original"}}
+{"at": 1148840.676632833, "started": "restarted", "point": "observe-only"}
+{"at": 1148840.81534875, "ready": "restarted"}

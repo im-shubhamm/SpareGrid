@@ -1,0 +1,4 @@
+{"at": 1148920.10614875, "seed": 75201, "arm": "main", "workers": 1, "window_s": 60, "accepted": 1662, "submitted": 1696, "tasks_per_second": 27.7}
+{"at": 1148980.261073125, "seed": 75201, "arm": "launcher", "workers": 1, "window_s": 60, "accepted": 1679, "submitted": 1728, "tasks_per_second": 27.983333333333334}
+{"at": 1149040.813526333, "seed": 75208, "arm": "launcher", "workers": 8, "window_s": 60, "accepted": 5369, "submitted": 5408, "tasks_per_second": 89.48333333333333}
+{"at": 1149101.335272541, "seed": 75208, "arm": "main", "workers": 8, "window_s": 60, "accepted": 5201, "submitted": 5248, "tasks_per_second": 86.68333333333334}
