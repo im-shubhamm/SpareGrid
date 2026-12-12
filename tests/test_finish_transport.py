@@ -111,6 +111,8 @@ class FinishTransportTests(unittest.TestCase):
         batch = self.submit()
         payloads, outcomes, renewals_during_finish = [], [], []
         replacement = None
+        original_claim = ComputeQueue.claim
+        finish_times = []
 
         def request(path, body=None, **kwargs):
             nonlocal replacement
@@ -119,6 +121,7 @@ class FinishTransportTests(unittest.TestCase):
             if path != "/finish":
                 return self.request(path, body, **kwargs)
             payloads.append(dict(body))
+            finish_times.append(time.monotonic())
             if len(payloads) == 1:
                 if revoked:
                     self.request("/workers/" + worker["id"] + "/revoke", {})
@@ -133,11 +136,16 @@ class FinishTransportTests(unittest.TestCase):
                 outcomes.append(error.code)
                 raise
 
-        with patch.object(compute_api, "request", request):
+        # The retry gap crosses a scheduled heartbeat tick, so a heartbeat
+        # that kept running would be observable during this window.
+        with patch.object(ComputeQueue, "claim",
+                          lambda q, w, k, **kw: original_claim(q, w, k, .65, **kw)), \
+             patch.object(compute_api, "request", request):
             self.assertTrue(compute_api.work_once(worker, ["checksum"]))
         self.assertEqual(len(payloads), 2)
         self.assertEqual(payloads[0], payloads[1])
         self.assertEqual(outcomes, [401 if revoked else 409])
+        self.assertGreater(finish_times[1] - finish_times[0], .65 / 3)
         self.assertEqual(renewals_during_finish, [])
         self.assertIsNone(self.request("/jobs/" + replacement["id"])["result"])
         identity = {key: replacement[key] for key in ("id", "lease", "attempt", "protocol_version")}

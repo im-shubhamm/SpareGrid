@@ -46,9 +46,11 @@ def window(out, arm, n, seed, seconds, repetition, stock):
             return process
 
         source = stock if arm == "main" else Path(__file__).with_name("launch.py")
-        launch(source, ["serve"], "server")
+        coordinator_process = launch(source, ["serve"], "server")
 
         def ready():
+            if coordinator_process.poll() is not None:
+                raise RuntimeError("Coordinator exited before listening; see the server log")
             try:
                 with socket.create_connection(("127.0.0.1", port), timeout=.1):
                     return True
@@ -101,9 +103,9 @@ def main():
         assert original == (ROOT / path).read_bytes(), f"Unexpected source: {path}"
     stock = out / "stock-compute-api.py"
     stock.write_bytes(subprocess.check_output(["git", "show", f"{STOCK}:compute_api.py"], cwd=ROOT))
-    with patch.dict(os.environ, {}, clear=True), patch.object(api, "main") as stock:
+    with patch.dict(os.environ, {}, clear=True), patch.object(api, "main") as stock_main:
         coordinator()
-        stock.assert_called_once_with()
+        stock_main.assert_called_once_with()
     (out / "machine.json").write_text(json.dumps(dict(machine=platform.platform(), cores=os.cpu_count(),
         stock=STOCK, patched=PATCHED, hook_unset_stock_dispatch=True), indent=2))
     for n in (1,8):

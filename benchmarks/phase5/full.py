@@ -28,19 +28,24 @@ def comparison(folder, row):
     kill_at = row["kills"][0]["kill_at"]
     metrics = dict(in_flight=0, disconnected=0, identical_retries=0, retry_200=0, retry_409=0)
     for path in sorted(folder.glob("worker-*.jsonl")):
-        finishes = [event for event in jsonlines(path) if event.get("path") == "/finish"]
-        for index, request in enumerate(finishes):
-            if request["start"] <= kill_at <= request["at"]:
-                metrics["in_flight"] += 1
-                if request.get("error") and request.get("status") is None:
-                    metrics["disconnected"] += 1
-                    retries = [event for event in finishes[index+1:]
-                               if event["body"] == request["body"]
-                               and event["start"] > kill_at]
-                    metrics["identical_retries"] += len(retries)
-                    metrics["retry_200"] += sum(retry.get("reply") == {"accepted": True}
-                                                for retry in retries)
-                    metrics["retry_409"] += sum(retry.get("status") == 409 for retry in retries)
+        events = jsonlines(path)
+        for index, request in enumerate(events):
+            if request.get("path") != "/finish" or not request["start"] <= kill_at <= request["at"]:
+                continue
+            metrics["in_flight"] += 1
+            if not request.get("error") or request.get("status") is not None:
+                continue
+            metrics["disconnected"] += 1
+            for retry in events[index+1:]:
+                # A new claim or computation ends the finish retry loop.
+                # Recomputed checksums can produce byte-identical payloads.
+                if retry.get("path") == "/claim" or "computed" in retry:
+                    break
+                if retry.get("path") != "/finish" or retry["body"] != request["body"]:
+                    continue
+                metrics["identical_retries"] += 1
+                metrics["retry_200"] += retry.get("reply") == {"accepted": True}
+                metrics["retry_409"] += retry.get("status") == 409
     assert metrics["disconnected"], "No in-flight finish disconnected at the target kill"
     metrics["waste_per_disconnected_finish"] = row["wasted"] / metrics["disconnected"]
     return metrics
