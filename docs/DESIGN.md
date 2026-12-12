@@ -1,6 +1,6 @@
 # SpareGrid failure model and design
 
-This document describes Phase 2. The prior failure model is available at
+This document describes the current lease protocol and its verification. The prior failure model is available at
 `pre-phase2`. The regression suite runs with `python3 tools/run_tests.py`.
 It uses temporary loopback HTTP servers and SQLite databases.
 
@@ -50,7 +50,7 @@ It uses temporary loopback HTTP servers and SQLite databases.
 | Fault | Current behavior and limits |
 |---|---|
 | Worker crash or slow worker | A compatible worker can reclaim after expiry. The first worker may keep executing if merely slow, but its expired lease cannot commit. |
-| Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A repeat claim retrieves an existing compatible lease after a lost reply. The worker retries the same completion on HTTP 503; other transport errors return it to polling. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
+| Delayed, dropped, or duplicate requests | Expiry and lease validation protect stored results. Identical finish replay is idempotent. A repeat claim retrieves an existing compatible lease after a lost reply. The worker retries the same completion on HTTP 503. A protocol 2 worker also retries an identical finish after a transport error while its last confirmed monotonic lease budget permits. HTTP 401 and 409 stop completion retries. A lost batch acknowledgement can leave a committed batch, so the client must reconcile before submitting again. |
 | Worker partition | The worker cannot reach the coordinator. Its lease can expire and be reassigned. Upon healing, a stale finish cannot overwrite the accepted result. The worker may keep computing during the partition. |
 | Coordinator process crash and restart | The design persists assignments, results, and deadlines in SQLite. A restart on the same healthy database can use persisted state and deadlines. Crash-at-each-write-boundary behavior remains to be measured. |
 | Database loss, disk corruption, host power loss | No replicas or failover coordinator exist. WAL and synchronous NORMAL support process-crash recovery, but an acknowledged transaction can be lost after power loss or OS crash. No zero-loss promise applies to those faults. |
@@ -70,7 +70,7 @@ It uses temporary loopback HTTP servers and SQLite databases.
   and enough time for a successful attempt, it can complete. Cancellation,
   permanent workload failure, sustained resource exhaustion, and repeated
   disruption fall outside that liveness statement. Submission itself has
-  no idempotency key.
+  no submission idempotency key.
 - **Tasks longer than the lease.** The initial deadline is 20 seconds.
   Healthy heartbeats let a task run beyond its first deadline, within its
   five-minute budget. Expired finishes are rejected even if there has been
@@ -113,6 +113,11 @@ require their own evidence. The README's existing recovery wording reflects
 lease expiry and reassignment. Its recorded AWS replay describes multiple
 worker processes on a single Mac, and its GitHub Actions drill describes a
 Mac and a hosted runner.
+
+Finish transport retries use a fixed 250 ms delay with no jitter. The
+worker retains a completion only in memory and can discard it when its
+last confirmed lease budget is exhausted. The heartbeat is joined before
+finish starts, so no further renewal extends that budget during retries.
 
 ## Phase 3 history audit
 

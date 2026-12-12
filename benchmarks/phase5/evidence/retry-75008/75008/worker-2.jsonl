@@ -1,0 +1,5 @@
+{"at": 1157348.269171458, "path": "/claim", "start": 1157348.23626575, "body": {"kinds": ["checksum"], "availability": "ready"}, "reply": {"id": "5561d9e5ee35482f94f66a02a53eb1b6", "lease": "eeec70ef5aec4c418a4311889f9cb7f8", "attempt": 1}}
+{"at": 1157348.453628916, "computed": {"id": "5561d9e5ee35482f94f66a02a53eb1b6", "lease": "eeec70ef5aec4c418a4311889f9cb7f8", "attempt": 1}, "result": "522426ffc22a3f7a6eded663abaebb1ead3a36efc325cf9877f2144e5d2be9f5"}
+{"at": 1157348.480588208, "path": "/finish", "start": 1157348.453889916, "body": {"id": "5561d9e5ee35482f94f66a02a53eb1b6", "lease": "eeec70ef5aec4c418a4311889f9cb7f8", "protocol_version": 2, "attempt": 1, "result": "522426ffc22a3f7a6eded663abaebb1ead3a36efc325cf9877f2144e5d2be9f5", "failed": false}, "reply": {"accepted": true}}
+{"at": 1157348.497577791, "path": "/claim", "start": 1157348.480670916, "body": {"kinds": ["checksum"], "availability": "ready"}, "status": null, "error": "URLError"}
+{"at": 1157350.5259915, "path": "/claim", "start": 1157350.501897041, "body": {"kinds": ["checksum"], "availability": "ready"}, "reply": {"job": null}}

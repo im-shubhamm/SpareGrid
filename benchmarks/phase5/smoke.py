@@ -62,7 +62,7 @@ def jsonfile(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
-def one(out, seed, gate):
+def one(out, seed, gate, *, outage=None, lease=LEASE, control=False, stock=None, mutation=""):
     print(f"seed={seed} boundary={gate}", flush=True)
     out.mkdir()
     db = out / "queue.db"
@@ -84,7 +84,8 @@ def one(out, seed, gate):
                SPAREGRID_OWNER_TOKEN=secrets.token_urlsafe(32),
                SPAREGRID_OWNER_TOKEN_SHA256="", SPAREGRID_HISTORY="",
                SPAREGRID_TRANSACTION_HISTORY="1", SPAREGRID_DB=str(db),
-               P5_OUT=str(out), P5_LEASE=str(LEASE))
+               P5_OUT=str(out), P5_LEASE=str(lease), P5_STOCK_WORKER=str(stock or ""),
+               P5_MUTATION=mutation)
     log = out / "driver.jsonl"
     launcher = str(Path(__file__).with_name("launch.py"))
     kills = []
@@ -147,7 +148,7 @@ def one(out, seed, gate):
             append(log, killed=kills[-1])
 
         repeated = gate == "startup-repeat"
-        proc = start_coordinator("original", "/claim:after" if repeated else gate)
+        proc = start_coordinator("original", "observe-only" if control else "/claim:after" if repeated else gate)
         wait_ready(proc, "original")
         credentials = []
         for i in range(workers):
@@ -165,41 +166,53 @@ def one(out, seed, gate):
             worker_list.append(spawn(
                 ["observe-worker", "work", "--credentials", str(path), "--kind", "checksum"],
                 out / f"worker-{i}.stderr", P5_WORKER_LOG=str(worker_log),
-                P5_COMPUTE="5" if gate.startswith("/renew") else ".18"))
+                P5_COMPUTE=str(max(5, lease / 3 + 1.5)) if gate.startswith("/renew") else ".18"))
+        workload_start = time.monotonic()
         submit = pool.submit(call, "/batches", payload)
-        kill(proc, "original")
-        before = read(db, "SELECT id,state,worker,lease,attempts,expires,result FROM jobs")
-        first_seq = read(db, "SELECT COALESCE(MAX(seq),0) AS seq FROM transaction_history")[0]["seq"]
-        jsonfile(out / "pre-restart.json", before)
-        if repeated:
-            boot = start_coordinator("interrupted-startup", "startup", True)
-            kill(boot, "interrupted-startup")
-        long = gate in ("/renew:before", "/claim:after", "startup-repeat")
-        if long:
-            expiry = max(row["expires"] or 0 for row in before)
-            time.sleep(max(0, expiry - time.time() + .55))
-        if gate == "early-finish":
-            # Preserve the external acknowledgement before freezing workers,
-            # so recomputation cannot hide the missing committed effect.
-            ack = until(lambda: next((row for path in logs for row in jsonlines(path)
-                if row.get("path") == "/finish" and row.get("reply") == {"accepted": True}), None))
-            for worker in worker_list:
-                worker.send_signal(signal.SIGSTOP)
-        proc = start_coordinator("restarted", "observe-only", True)
-        wait_ready(proc, "restarted")
-        if gate.startswith("/batches"):
-            try:
-                submit.result()
-            except (OSError, api.HTTPException):
-                pass
-            present = read(db, "SELECT label FROM batch_tasks")
-            if gate.endswith(":before"):
-                assert present == [], present
-                call("/batches", payload)
-            else:
-                assert sorted(row["label"] for row in present) == sorted(labels), present
-        else:
+        long = outage == "long" if outage else gate in ("/renew:before", "/claim:after", "startup-repeat")
+        before = []
+        first_seq = 0
+        if control:
             submit.result()
+        else:
+            kill(proc, "original")
+            before = read(db, "SELECT id,state,worker,lease,attempts,expires,result FROM jobs")
+            first_seq = read(db, "SELECT COALESCE(MAX(seq),0) AS seq FROM transaction_history")[0]["seq"]
+            jsonfile(out / "pre-restart.json", before)
+            if repeated:
+                boot = start_coordinator("interrupted-startup", "startup", True)
+                kill(boot, "interrupted-startup")
+            if long:
+                expiry = max((row["expires"] or 0 for row in before), default=0)
+                elapsed = time.monotonic() - kills[0]["kill_at"]
+                time.sleep(max(0, expiry - time.time() + .55,
+                               lease + .55 - elapsed if outage else 0))
+            if gate == "early-finish":
+                # Preserve the external acknowledgement before freezing workers,
+                # so recomputation cannot hide the missing committed effect.
+                ack = until(lambda: next((row for path in logs for row in jsonlines(path)
+                    if row.get("path") == "/finish" and row.get("reply") == {"accepted": True}), None))
+                for worker in worker_list:
+                    worker.send_signal(signal.SIGSTOP)
+            proc = start_coordinator("restarted", "observe-only", True)
+            wait_ready(proc, "restarted")
+            if mutation in ("reset-attempt", "live-reassign"):
+                records = export(db, out / "history.jsonl")
+                check(records)
+                raise AssertionError("Restart mutation survived the checker")
+            if gate.startswith("/batches"):
+                try:
+                    submit.result()
+                except (OSError, api.HTTPException):
+                    pass
+                present = read(db, "SELECT label FROM batch_tasks")
+                if gate.endswith(":before"):
+                    assert present == [], present
+                    call("/batches", payload)
+                else:
+                    assert sorted(row["label"] for row in present) == sorted(labels), present
+            else:
+                submit.result()
 
         def observations():
             return [(index, row) for index, path in enumerate(logs) for row in jsonlines(path)]
@@ -222,7 +235,13 @@ def one(out, seed, gate):
                 raise AssertionError("Unexpected failed job")
             return jobs if len(jobs) == count and all(row["state"] == "complete" for row in jobs) else None
 
-        jobs = until(drained)
+        jobs = until(drained, seconds=120)
+        completion_s = time.monotonic() - workload_start
+        records = export(db, out / "history.jsonl")
+        preserved = {row["id"]: row for row in jobs}
+        for row in before:
+            if row["state"] == "complete":
+                assert all(preserved[row["id"]][k] == row[k] for k in ("state","result","lease","attempts")), row["id"]
         assert len(read(db, "SELECT id FROM jobs")) == count
         assert len(read(db, "SELECT id FROM batches")) == 1
         assert Counter(row["label"] for row in jobs) == Counter(labels)
@@ -239,12 +258,12 @@ def one(out, seed, gate):
                 assert any(row["id"] == req["body"]["id"] and row["state"] == "complete" and
                            json.loads(row["result"]) == req["body"]["result"] for row in jobs)
         replay = None
-        if gate == "/finish:after":
+        if gate == "/finish:after" and not control:
             lost = next((item for item in observed if item[1].get("path") == "/finish"
                          and item[1].get("error") and any(
                              row["id"] == item[1]["body"]["id"] and row["state"] == "complete"
                              and row["lease"] == item[1]["body"]["lease"] for row in before)), None)
-            assert lost, "No stock worker observed the dropped accepted finish"
+            assert lost, "No worker observed the dropped accepted finish"
             i, row = lost
             identical = [r for j, r in observed if j == i and r.get("path") == "/finish"
                          and r.get("body") == row["body"] and r["start"] > row["start"]]
@@ -263,7 +282,7 @@ def one(out, seed, gate):
         records = export(db, out / "history.jsonl")
         assert check(records, require_terminal=True) == dict(tasks=count, terminal=count)
         corrupted = None
-        if gate == "/claim:after":
+        if gate == "/claim:after" and not control and outage is None:
             for record in records:
                 old, new = record.get("old_state"), record.get("new_state")
                 if record["seq"] > first_seq and old and old["attempt"] and new and new["state"] == "running" and new["attempt"] > old["attempt"]:
@@ -282,13 +301,14 @@ def one(out, seed, gate):
         wasted = sum((row["computed"]["id"], row["computed"]["lease"]) not in finished
                      for _,row in observed if "computed" in row)
         renewed = [row for _,row in observed if row.get("path") == "/renew"
-                   and row.get("reply", {}).get("accepted") and row["start"] > kills[-1]["kill_at"]
+                   and row.get("reply", {}).get("accepted") and kills and row["start"] > kills[-1]["kill_at"]
                    and any(job["lease"] == row["body"]["lease"] for job in before)]
-        first_ok = min((row["at"] for _, row in observed if row.get("reply") is not None
+        first_ok = min((row["at"] for _, row in observed if kills and row.get("reply") is not None
                         and row["start"] >= kills[-1]["kill_at"]),default=None)
-        if gate == "/renew:after":
+        if gate == "/renew:after" and not control and not long:
             assert renewed, "Short restart did not observe continued renewal"
         summary = dict(seed=seed, boundary=gate, tasks=count, workers=workers, kills=kills,
+                       lease_s=lease, control=control, completion_s=completion_s,
                        outage="long" if long else "short", wasted=wasted,
                        old_lease_renewals=len(renewed), checker_corruption=corrupted,
                        first_worker_reply_s=first_ok-kills[-1]["kill_at"] if first_ok else None,

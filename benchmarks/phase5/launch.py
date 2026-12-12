@@ -19,6 +19,13 @@ def append(destination, **fields):
 
 
 def worker():
+    global api
+    source = os.environ.get("P5_STOCK_WORKER")
+    if source:
+        from importlib.util import module_from_spec, spec_from_file_location
+        spec = spec_from_file_location("stock_compute_api", source)
+        api = module_from_spec(spec)
+        spec.loader.exec_module(api)
     request, execute = api.request, api.execute
     log = os.environ["P5_WORKER_LOG"]
     current = local()
@@ -78,6 +85,7 @@ def coordinator():
     connect = sqlite3.connect
     opening = local()
     resume = os.environ.get("P5_RESUME") == "1"
+    mutation = os.environ.get("P5_MUTATION") if resume else None
 
     class Connection(sqlite3.Connection):
         def execute(self, sql, parameters=()):
@@ -127,6 +135,27 @@ def coordinator():
             enable(queue)
         finally:
             opening.audit = False
+
+        if mutation in ("reset-attempt", "live-reassign"):
+            with queue.transaction() as db:
+                now = queue.clock()
+                row = db.execute("SELECT * FROM jobs WHERE state='running' AND expires>? LIMIT 1",
+                                 (now,)).fetchone()
+                if row is None:
+                    raise RuntimeError("Mutation requires a live lease")
+                if mutation == "reset-attempt":
+                    db.execute("UPDATE jobs SET attempts=0 WHERE id=?", (row["id"],))
+                else:
+                    from uuid import uuid4
+                    winner = db.execute("SELECT id FROM compute_workers WHERE id!=? LIMIT 1",
+                                        (row["worker"],)).fetchone()["id"]
+                    db.execute("""UPDATE jobs SET worker=?,lease=?,expires=expires+1,
+                                  attempts=attempts+1 WHERE id=?""",
+                               (winner, uuid4().hex, row["id"]))
+        if mutation == "omit-terminal":
+            event = queue.event
+            queue.event = lambda db, job, kind, *args: (
+                None if kind == "complete" else event(db, job, kind, *args))
 
     claim, renew = ComputeQueue.claim, ComputeQueue.renew
     lease = float(os.environ["P5_LEASE"])

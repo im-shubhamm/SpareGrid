@@ -1,0 +1,7 @@
+{
+  "commit": "dba97f62f3068682c393f1da1646b7ca02e87dfb",
+  "machine": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.3 (v3.13.3:6280bb54784, Apr  8 2025, 10:47:54) [Clang 15.0.0 (clang-1500.3.9.4)]",
+  "cores": 8,
+  "sqlite": "3.49.1"
+}

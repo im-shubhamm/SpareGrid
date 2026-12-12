@@ -1,0 +1,30 @@
+test_eight_concurrent_claimers_accept_one_result (tests.test_coordinator.CoordinatorTests.test_eight_concurrent_claimers_accept_one_result) ... ok
+test_expired_finish_without_new_attempt_returns_409 (tests.test_coordinator.CoordinatorTests.test_expired_finish_without_new_attempt_returns_409) ... ok
+test_expired_lease_is_reclaimed (tests.test_coordinator.CoordinatorTests.test_expired_lease_is_reclaimed) ... ok
+test_identical_finish_retry_is_idempotent (tests.test_coordinator.CoordinatorTests.test_identical_finish_retry_is_idempotent) ... ok
+test_locked_finish_returns_503_then_accepts_retry_once (tests.test_coordinator.CoordinatorTests.test_locked_finish_returns_503_then_accepts_retry_once) ... ok
+test_pause_blocks_new_claim_and_updates_presence (tests.test_coordinator.CoordinatorTests.test_pause_blocks_new_claim_and_updates_presence) ... ok
+test_revocation_between_authentication_and_assignment (tests.test_coordinator.CoordinatorTests.test_revocation_between_authentication_and_assignment) ... ok
+test_revoke_requeues_held_lease_and_rejects_worker (tests.test_coordinator.CoordinatorTests.test_revoke_requeues_held_lease_and_rejects_worker) ... ok
+test_stale_completion_returns_409 (tests.test_coordinator.CoordinatorTests.test_stale_completion_returns_409) ... ok
+test_committed_finish_dropped_reply_is_replayed (tests.test_finish_transport.FinishTransportTests.test_committed_finish_dropped_reply_is_replayed) ... ok
+test_drop_before_commit_retries_and_stores_once (tests.test_finish_transport.FinishTransportTests.test_drop_before_commit_retries_and_stores_once) ... ok
+test_transport_outage_exhausts_budget_and_returns_to_polling (tests.test_finish_transport.FinishTransportTests.test_transport_outage_exhausts_budget_and_returns_to_polling) ... ok
+test_decreasing_token (tests.test_history.HistoryTests.test_decreasing_token) ... ok
+test_double_accept (tests.test_history.HistoryTests.test_double_accept) ... ok
+test_finish_after_expiry (tests.test_history.HistoryTests.test_finish_after_expiry) ... ok
+test_lost_task (tests.test_history.HistoryTests.test_lost_task) ... ok
+test_valid_history (tests.test_history.HistoryTests.test_valid_history) ... ok
+test_observed_responses_wait_for_delayed_append (tests.test_history_sync.HistorySyncTests.test_observed_responses_wait_for_delayed_append) ... ok
+test_original_seed_prefix_still_fails_closed (tests.test_history_sync.HistorySyncTests.test_original_seed_prefix_still_fails_closed) ... ok
+test_attempt_token_fences_renew_and_finish (tests.test_lease_renewal.RenewalTests.test_attempt_token_fences_renew_and_finish) ... ok
+test_long_task_renews_and_retries_transport_failure (tests.test_lease_renewal.RenewalTests.test_long_task_renews_and_retries_transport_failure) ... ok
+test_lost_claim_response_can_be_replayed (tests.test_lease_renewal.RenewalTests.test_lost_claim_response_can_be_replayed) ... ok
+test_renew_cannot_pass_runtime_cap (tests.test_lease_renewal.RenewalTests.test_renew_cannot_pass_runtime_cap) ... ok
+test_renewal_conflict_abandons_without_finishing (tests.test_lease_renewal.RenewalTests.test_renewal_conflict_abandons_without_finishing) ... ok
+test_stopped_worker_abandons_after_lease_expires (tests.test_lease_renewal.RenewalTests.test_stopped_worker_abandons_after_lease_expires) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 12.785s
+
+OK

@@ -5,6 +5,7 @@ import socket
 import time
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import compute_api
 from compute_queue import ComputeQueue
@@ -104,6 +105,51 @@ class FinishTransportTests(unittest.TestCase):
         self.assertTrue(self.claim_next(worker))
         events = self.request("/batches/" + batch)["events"]
         self.assertFalse(any(event["kind"] == "complete" for event in events))
+
+    def exercise_terminal_retry(self, revoked):
+        worker, successor = self.pair(), self.pair("successor")
+        batch = self.submit()
+        payloads, outcomes, renewals_during_finish = [], [], []
+        replacement = None
+
+        def request(path, body=None, **kwargs):
+            nonlocal replacement
+            if path == "/renew" and payloads:
+                renewals_during_finish.append(body)
+            if path != "/finish":
+                return self.request(path, body, **kwargs)
+            payloads.append(dict(body))
+            if len(payloads) == 1:
+                if revoked:
+                    self.request("/workers/" + worker["id"] + "/revoke", {})
+                else:
+                    test_coordinator.CoordinatorTests.expire(self, body)
+                replacement = self.claim_next(successor)
+                self.assertEqual(replacement["attempt"], body["attempt"] + 1)
+                raise RemoteDisconnected()
+            try:
+                return self.request(path, body, **kwargs)
+            except HTTPError as error:
+                outcomes.append(error.code)
+                raise
+
+        with patch.object(compute_api, "request", request):
+            self.assertTrue(compute_api.work_once(worker, ["checksum"]))
+        self.assertEqual(len(payloads), 2)
+        self.assertEqual(payloads[0], payloads[1])
+        self.assertEqual(outcomes, [401 if revoked else 409])
+        self.assertEqual(renewals_during_finish, [])
+        self.assertIsNone(self.request("/jobs/" + replacement["id"])["result"])
+        identity = {key: replacement[key] for key in ("id", "lease", "attempt", "protocol_version")}
+        self.assertTrue(self.request("/finish", dict(identity, result="successor"),
+                                     credentials=successor)["accepted"])
+        self.assert_stored_once(batch, replacement, "successor")
+
+    def test_finish_retry_stops_on_reassigned_lease(self):
+        self.exercise_terminal_retry(revoked=False)
+
+    def test_finish_retry_stops_on_worker_revocation(self):
+        self.exercise_terminal_retry(revoked=True)
 
     def claim_next(self, worker):
         return self.request("/claim", {"kinds": ["checksum"]}, credentials=worker)["job"]

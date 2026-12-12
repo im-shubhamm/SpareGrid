@@ -19,9 +19,10 @@ from unittest.mock import patch
 
 from launch import ROOT, append, api, coordinator
 from smoke import stop, until
+from full import PATCHED, STOCK
 
 
-def window(out, arm, n, seed, seconds):
+def window(out, arm, n, seed, seconds, repetition, stock):
     print(f"seed={seed} arm={arm} workers={n}", flush=True)
     with ExitStack() as stack:
         directory = Path(stack.enter_context(TemporaryDirectory()))
@@ -34,16 +35,17 @@ def window(out, arm, n, seed, seconds):
                    SPAREGRID_OWNER_TOKEN=secrets.token_urlsafe(32), SPAREGRID_OWNER_TOKEN_SHA256="",
                    SPAREGRID_HISTORY="", SPAREGRID_TRANSACTION_HISTORY="0", SPAREGRID_DB=str(db))
         env.pop("SPAREGRID_PHASE5_HOOK", None)
+        env["PYTHONPATH"] = str(ROOT)
         stack.enter_context(patch.dict(os.environ, env, clear=True))
 
         def launch(source, args, name):
-            log = stack.enter_context((out / f"{arm}-{n}-{name}.log").open("wb"))
+            log = stack.enter_context((out / f"{arm}-{n}-{repetition}-{name}.log").open("wb"))
             process = subprocess.Popen([sys.executable, str(source), *args], env=env,
                                        cwd=ROOT, stdout=log, stderr=log)
             stack.callback(stop, process)
             return process
 
-        source = ROOT / "compute_api.py" if arm == "main" else Path(__file__).with_name("launch.py")
+        source = stock if arm == "main" else Path(__file__).with_name("launch.py")
         launch(source, ["serve"], "server")
 
         def ready():
@@ -58,7 +60,7 @@ def window(out, arm, n, seed, seconds):
             cred = api.request("/pair/redeem", dict(name=f"worker-{index}", code=invite), anonymous=True)
             path = directory / str(index)
             path.write_text(json.dumps(dict(cred, url=url)))
-            launch(ROOT / "compute_api.py", ["work", "--credentials", str(path), "--kind", "checksum"],
+            launch(stock if arm == "main" else ROOT / "compute_api.py", ["work", "--credentials", str(path), "--kind", "checksum"],
                    f"worker-{index}")
         rng = random.Random(seed)
         data = rng.randbytes(4096)
@@ -82,7 +84,7 @@ def window(out, arm, n, seed, seconds):
             mismatches = conn.execute("SELECT COUNT(*) FROM jobs WHERE state='complete' AND result != ?",
                                       (json.dumps(expected),)).fetchone()[0]
         assert mismatches == 0
-        return dict(seed=seed, arm=arm, workers=n, window_s=seconds, accepted=done,
+        return dict(seed=seed, arm=arm, workers=n, repetition=repetition, window_s=seconds, accepted=done,
                     submitted=submitted, tasks_per_second=done/seconds)
 
 
@@ -94,18 +96,24 @@ def main():
     out.mkdir()
     for path in ("compute_api.py", "compute_queue.py", "compute_workloads.py",
                  "transaction_history.py", "coordinator_history.py", "protocol.py"):
-        main = subprocess.check_output(["git", "show", f"origin/main:{path}"], cwd=ROOT)
-        assert main == (ROOT / path).read_bytes(), f"Source differs from main: {path}"
+        ref = PATCHED if path == "compute_api.py" else STOCK
+        original = subprocess.check_output(["git", "show", f"{ref}:{path}"], cwd=ROOT)
+        assert original == (ROOT / path).read_bytes(), f"Unexpected source: {path}"
+    stock = out / "stock-compute-api.py"
+    stock.write_bytes(subprocess.check_output(["git", "show", f"{STOCK}:compute_api.py"], cwd=ROOT))
     with patch.dict(os.environ, {}, clear=True), patch.object(api, "main") as stock:
         coordinator()
         stock.assert_called_once_with()
     (out / "machine.json").write_text(json.dumps(dict(machine=platform.platform(), cores=os.cpu_count(),
-        commit=subprocess.check_output(["git","rev-parse","origin/main"],cwd=ROOT,text=True).strip(),
-        hook_unset_stock_dispatch=True), indent=2))
-    for arm, n in (("main",1), ("launcher",1), ("launcher",8), ("main",8)):
-        result = window(out, arm, n, 75200+n, 60)
-        append(out / "runs.jsonl", **result)
-        print(json.dumps(result), flush=True)
+        stock=STOCK, patched=PATCHED, hook_unset_stock_dispatch=True), indent=2))
+    for n in (1,8):
+        for index, arm in enumerate(("main","patched","patched","main","main","patched")):
+            with (out / "host-state.log").open("a") as file:
+                print(f"workers={n} arm={arm} window={index+1} load={os.getloadavg()}", file=file, flush=True)
+                subprocess.run(["vm_stat"], stdout=file, check=True)
+            result = window(out, arm, n, 76300+n+index//2, 60, index+1, stock)
+            append(out / "runs.jsonl", **result)
+            print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
