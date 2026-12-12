@@ -1,0 +1,976 @@
+[
+  {
+    "seed": 76000,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.007430374855175614,
+    "spawn_to_listening": 0.12054012506268919,
+    "spawn_to_first_accepted": 2.0838482920080423,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76001,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003254624782130122,
+    "spawn_to_listening": 0.09505300014279783,
+    "spawn_to_first_accepted": 2.085477708140388,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76002,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.007247416069731116,
+    "spawn_to_listening": 0.12593541690148413,
+    "spawn_to_first_accepted": 2.0702330418862402,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76003,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004275833023712039,
+    "spawn_to_listening": 0.09927741694264114,
+    "spawn_to_first_accepted": 2.1046930830925703,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76004,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.006430499954149127,
+    "spawn_to_listening": 0.11904649995267391,
+    "spawn_to_first_accepted": 2.0925709169823676,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76005,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.558750584023073,
+    "spawn_to_listening": 0.12573233293369412,
+    "spawn_to_first_accepted": 1.5957972079049796,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76006,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.559570333920419,
+    "spawn_to_listening": 0.11951995803974569,
+    "spawn_to_first_accepted": 1.5758644579909742,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76007,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.556041083065793,
+    "spawn_to_listening": 0.11160087492316961,
+    "spawn_to_first_accepted": 1.5903567080385983,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76008,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.561634249985218,
+    "spawn_to_listening": 0.16937283310107887,
+    "spawn_to_first_accepted": 1.8458936661481857,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76009,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.561517999973148,
+    "spawn_to_listening": 0.14639537502080202,
+    "spawn_to_first_accepted": 1.802845082944259,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76010,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0034550419077277184,
+    "spawn_to_listening": 0.09371916693635285,
+    "spawn_to_first_accepted": 2.0753759171348065,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76011,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.006849125027656555,
+    "spawn_to_listening": 0.11012387508526444,
+    "spawn_to_first_accepted": 2.0746042078826576,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76012,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.007160875014960766,
+    "spawn_to_listening": 0.1293856669217348,
+    "spawn_to_first_accepted": 2.079701374983415,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76013,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0035060420632362366,
+    "spawn_to_listening": 0.09429695806466043,
+    "spawn_to_first_accepted": 2.0855505000799894,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76014,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.007120083086192608,
+    "spawn_to_listening": 0.11325345886871219,
+    "spawn_to_first_accepted": 2.0752295840065926,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76015,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.557566999923438,
+    "spawn_to_listening": 0.12255587498657405,
+    "spawn_to_first_accepted": 1.5857217910233885,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76016,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.5542961249593645,
+    "spawn_to_listening": 0.14653424988500774,
+    "spawn_to_first_accepted": 1.5864015829283744,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76017,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.555827583186328,
+    "spawn_to_listening": 0.11681145895272493,
+    "spawn_to_first_accepted": 1.5980298339854926,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76018,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.55757995788008,
+    "spawn_to_listening": 0.1617700841743499,
+    "spawn_to_first_accepted": 1.7985494590830058,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76019,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.561974416021258,
+    "spawn_to_listening": 0.16882916702888906,
+    "spawn_to_first_accepted": 1.8195505421608686,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76020,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003324165940284729,
+    "spawn_to_listening": 0.09518770896829665,
+    "spawn_to_first_accepted": 2.0294647091068327,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76021,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0033432920463383198,
+    "spawn_to_listening": 0.0919140421319753,
+    "spawn_to_first_accepted": 2.043834957992658,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76022,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.005770707968622446,
+    "spawn_to_listening": 0.09709883411414921,
+    "spawn_to_first_accepted": 2.030391416978091,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76023,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0034095831215381622,
+    "spawn_to_listening": 0.09419095888733864,
+    "spawn_to_first_accepted": 2.0239270417951047,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76024,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0057159168645739555,
+    "spawn_to_listening": 0.09088487504050136,
+    "spawn_to_first_accepted": 2.035380625165999,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76025,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.557866124901921,
+    "spawn_to_listening": 0.12221950013190508,
+    "spawn_to_first_accepted": 1.529477917123586,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76026,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.555809540906921,
+    "spawn_to_listening": 0.12095091701485217,
+    "spawn_to_first_accepted": 1.5412438749335706,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76027,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.559862333117053,
+    "spawn_to_listening": 0.1302647499833256,
+    "spawn_to_first_accepted": 1.528738166904077,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76028,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.556308374973014,
+    "spawn_to_listening": 0.16081791697070003,
+    "spawn_to_first_accepted": 1.7542607919313014,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76029,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.55782587500289,
+    "spawn_to_listening": 0.14525349996984005,
+    "spawn_to_first_accepted": 1.7603105420712382,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76030,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0033026658929884434,
+    "spawn_to_listening": 0.09298037504777312,
+    "spawn_to_first_accepted": 0.1825883339624852,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76031,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003298541996628046,
+    "spawn_to_listening": 0.10091504105366766,
+    "spawn_to_first_accepted": 0.190472916001454,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76032,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003785541048273444,
+    "spawn_to_listening": 0.08897883398458362,
+    "spawn_to_first_accepted": 0.17887837486341596,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76033,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003685374977067113,
+    "spawn_to_listening": 0.10279670800082386,
+    "spawn_to_first_accepted": 0.18335937499068677,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76034,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003761584172025323,
+    "spawn_to_listening": 0.09281899989582598,
+    "spawn_to_first_accepted": 0.18825058289803565,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76035,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.568189166020602,
+    "spawn_to_listening": 0.13854504213668406,
+    "spawn_to_first_accepted": 1.3122185841202736,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76036,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.5646280001383275,
+    "spawn_to_listening": 0.1318539169151336,
+    "spawn_to_first_accepted": 1.3164066669996828,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76037,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.555935124866664,
+    "spawn_to_listening": 0.13894308311864734,
+    "spawn_to_first_accepted": 1.3319360830355436,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76038,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.560233958996832,
+    "spawn_to_listening": 0.14978583296760917,
+    "spawn_to_first_accepted": 1.4650154579430819,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76039,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.560780124971643,
+    "spawn_to_listening": 0.16881825006566942,
+    "spawn_to_first_accepted": 1.262948292074725,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76040,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0038777501322329044,
+    "spawn_to_listening": 0.10639370791614056,
+    "spawn_to_first_accepted": 0.27979924995452166,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76041,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004409375134855509,
+    "spawn_to_listening": 0.12799495784565806,
+    "spawn_to_first_accepted": 0.27202295791357756,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76042,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.006876208819448948,
+    "spawn_to_listening": 0.12363691604696214,
+    "spawn_to_first_accepted": 0.27413858310319483,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76043,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.005925999954342842,
+    "spawn_to_listening": 0.10216887504793704,
+    "spawn_to_first_accepted": 0.27205837494693696,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76044,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.007028958993032575,
+    "spawn_to_listening": 0.10989099997095764,
+    "spawn_to_first_accepted": 0.27632370800711215,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76045,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.562908458057791,
+    "spawn_to_listening": 0.14193062507547438,
+    "spawn_to_first_accepted": 1.084605042124167,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76046,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.564009125111625,
+    "spawn_to_listening": 0.12889633304439485,
+    "spawn_to_first_accepted": 1.1290435830596834,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76047,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.562752540921792,
+    "spawn_to_listening": 0.1471187500283122,
+    "spawn_to_first_accepted": 1.1225666671525687,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76048,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.563827417092398,
+    "spawn_to_listening": 0.14612179202958941,
+    "spawn_to_first_accepted": 0.763742082985118,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76049,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.561364957829937,
+    "spawn_to_listening": 0.15222958312369883,
+    "spawn_to_first_accepted": 0.7157550831325352,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76050,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004407708067446947,
+    "spawn_to_listening": 0.14946287497878075,
+    "spawn_to_first_accepted": 0.2704755000304431,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76051,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0037227910943329334,
+    "spawn_to_listening": 0.11065404186956584,
+    "spawn_to_first_accepted": 0.2732349999714643,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76052,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004184541990980506,
+    "spawn_to_listening": 0.12141933292150497,
+    "spawn_to_first_accepted": 0.27426662505604327,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76053,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0068198328372091055,
+    "spawn_to_listening": 0.10548841720446944,
+    "spawn_to_first_accepted": 0.2779504170175642,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76054,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004210457904264331,
+    "spawn_to_listening": 0.114354417193681,
+    "spawn_to_first_accepted": 0.2786152921617031,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76055,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.56502450001426,
+    "spawn_to_listening": 0.12918766681104898,
+    "spawn_to_first_accepted": 1.122196874814108,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76056,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.559121459024027,
+    "spawn_to_listening": 0.1264858329668641,
+    "spawn_to_first_accepted": 1.121558708138764,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76057,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.554509334033355,
+    "spawn_to_listening": 0.14067237498238683,
+    "spawn_to_first_accepted": 1.142590249888599,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76058,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.555548792006448,
+    "spawn_to_listening": 0.15528541593812406,
+    "spawn_to_first_accepted": 1.1132144159637392,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76059,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.560972832841799,
+    "spawn_to_listening": 0.13924179202876985,
+    "spawn_to_first_accepted": 1.1364734170492738,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76060,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004091707989573479,
+    "spawn_to_listening": 0.11313187493942678,
+    "spawn_to_first_accepted": 0.27743908297270536,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76061,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004033291945233941,
+    "spawn_to_listening": 0.10382699989713728,
+    "spawn_to_first_accepted": 0.27422508294694126,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76062,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003878749907016754,
+    "spawn_to_listening": 0.09427154203876853,
+    "spawn_to_first_accepted": 0.2807036249432713,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76063,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0067215419840067625,
+    "spawn_to_listening": 0.10276241600513458,
+    "spawn_to_first_accepted": 0.2771015411708504,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76064,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004182833945378661,
+    "spawn_to_listening": 0.10383329098112881,
+    "spawn_to_first_accepted": 0.27057191589847207,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76065,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563962541986257,
+    "spawn_to_listening": 0.11896429117769003,
+    "spawn_to_first_accepted": 1.1230970830656588,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76066,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.5635364591144025,
+    "spawn_to_listening": 0.14590424997732043,
+    "spawn_to_first_accepted": 1.1170804579742253,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76067,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.558137709042057,
+    "spawn_to_listening": 0.1321226661093533,
+    "spawn_to_first_accepted": 1.1356909999158233,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76068,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563469165936112,
+    "spawn_to_listening": 0.14529420901089907,
+    "spawn_to_first_accepted": 1.1814585840329528,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76069,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.562396458117291,
+    "spawn_to_listening": 0.13399274996481836,
+    "spawn_to_first_accepted": 1.1208814168348908,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76070,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003682916983962059,
+    "spawn_to_listening": 0.11930779204703867,
+    "spawn_to_first_accepted": 0.275122958002612,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76071,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.008005042094737291,
+    "spawn_to_listening": 0.09366633300669491,
+    "spawn_to_first_accepted": 0.27147545805200934,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76072,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.006430207984521985,
+    "spawn_to_listening": 0.10315283294767141,
+    "spawn_to_first_accepted": 0.283805042039603,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76073,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.00394099997356534,
+    "spawn_to_listening": 0.10290270880796015,
+    "spawn_to_first_accepted": 0.2729701669886708,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76074,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004943750100210309,
+    "spawn_to_listening": 0.10634108306840062,
+    "spawn_to_first_accepted": 0.28138783294707537,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76075,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.5651117919478565,
+    "spawn_to_listening": 0.12151770805940032,
+    "spawn_to_first_accepted": 1.1475964160636067,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76076,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.564577749930322,
+    "spawn_to_listening": 0.14159070909954607,
+    "spawn_to_first_accepted": 1.1406967921648175,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76077,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563740917015821,
+    "spawn_to_listening": 0.12550441711209714,
+    "spawn_to_first_accepted": 1.1290981250349432,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76078,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563305624993518,
+    "spawn_to_listening": 0.14668154204264283,
+    "spawn_to_first_accepted": 1.1132311671972275,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76079,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.564988457830623,
+    "spawn_to_listening": 0.1232923329807818,
+    "spawn_to_first_accepted": 1.1233449580613524,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76080,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003981542075052857,
+    "spawn_to_listening": 0.10590916592627764,
+    "spawn_to_first_accepted": 0.2791399999987334,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76081,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004071499919518828,
+    "spawn_to_listening": 0.10662887501530349,
+    "spawn_to_first_accepted": 0.28326087491586804,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76082,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.003896792186424136,
+    "spawn_to_listening": 0.10339424991980195,
+    "spawn_to_first_accepted": 0.2791661659721285,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76083,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004155375063419342,
+    "spawn_to_listening": 0.13658516691066325,
+    "spawn_to_first_accepted": 0.27309508388862014,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76084,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.004778458969667554,
+    "spawn_to_listening": 0.11971049988642335,
+    "spawn_to_first_accepted": 0.27741254097782075,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76085,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563928042072803,
+    "spawn_to_listening": 0.1376869159284979,
+    "spawn_to_first_accepted": 1.1133978329598904,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76086,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.565009000012651,
+    "spawn_to_listening": 0.11622470896691084,
+    "spawn_to_first_accepted": 1.1441551249008626,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76087,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.5630011251196265,
+    "spawn_to_listening": 0.10947412485256791,
+    "spawn_to_first_accepted": 1.1497709578834474,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76088,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.555876167025417,
+    "spawn_to_listening": 0.13146175001747906,
+    "spawn_to_first_accepted": 1.1083497910294682,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76089,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.563047083094716,
+    "spawn_to_listening": 0.11543204193003476,
+    "spawn_to_first_accepted": 1.111763791879639,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76090,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.002618208061903715,
+    "spawn_to_listening": 0.10650416696444154,
+    "spawn_to_first_accepted": 0.3484413749538362,
+    "kill_to_interrupted_spawn": [
+      0.004038000013679266
+    ]
+  },
+  {
+    "seed": 76091,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0024895421229302883,
+    "spawn_to_listening": 0.10172704188153148,
+    "spawn_to_first_accepted": 1.936120416969061,
+    "kill_to_interrupted_spawn": [
+      0.007880665827542543
+    ]
+  },
+  {
+    "seed": 76092,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.002374415984377265,
+    "spawn_to_listening": 0.09329862496815622,
+    "spawn_to_first_accepted": 0.10371966706588864,
+    "kill_to_interrupted_spawn": [
+      0.0033675001468509436
+    ]
+  },
+  {
+    "seed": 76093,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0024724588729441166,
+    "spawn_to_listening": 0.0998670409899205,
+    "spawn_to_first_accepted": 0.09164237510412931,
+    "kill_to_interrupted_spawn": [
+      0.0033084170427173376
+    ]
+  },
+  {
+    "seed": 76094,
+    "outage": "short",
+    "lease_s": 4,
+    "kill_to_spawn": 0.0025817081332206726,
+    "spawn_to_listening": 0.11224520904943347,
+    "spawn_to_first_accepted": 0.12068120902404189,
+    "kill_to_interrupted_spawn": [
+      0.0034982908982783556
+    ]
+  },
+  {
+    "seed": 76095,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.475192624842748,
+    "spawn_to_listening": 0.11275008297525346,
+    "spawn_to_first_accepted": 1.3001754160504788,
+    "kill_to_interrupted_spawn": [
+      0.003098249901086092
+    ]
+  },
+  {
+    "seed": 76096,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.453806082950905,
+    "spawn_to_listening": 0.11136654205620289,
+    "spawn_to_first_accepted": 1.3058134170714766,
+    "kill_to_interrupted_spawn": [
+      0.003496832912787795
+    ]
+  },
+  {
+    "seed": 76097,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.479453583015129,
+    "spawn_to_listening": 0.12349679204635322,
+    "spawn_to_first_accepted": 1.3033278749790043,
+    "kill_to_interrupted_spawn": [
+      0.0033267498947679996
+    ]
+  },
+  {
+    "seed": 76098,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.4778325841762125,
+    "spawn_to_listening": 0.1253180829808116,
+    "spawn_to_first_accepted": 1.3403430827893317,
+    "kill_to_interrupted_spawn": [
+      0.003415500046685338
+    ]
+  },
+  {
+    "seed": 76099,
+    "outage": "long",
+    "lease_s": 4,
+    "kill_to_spawn": 4.476348042022437,
+    "spawn_to_listening": 0.11988387512974441,
+    "spawn_to_first_accepted": 1.2945302911102772,
+    "kill_to_interrupted_spawn": [
+      0.0031140001956373453
+    ]
+  },
+  {
+    "seed": 76400,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.558810957940295,
+    "spawn_to_listening": 0.17792699998244643,
+    "spawn_to_first_accepted": 1.2175773750059307,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76401,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.56044308282435,
+    "spawn_to_listening": 0.1512529170140624,
+    "spawn_to_first_accepted": 1.2566983331926167,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76402,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.55756141617894,
+    "spawn_to_listening": 0.14686979190446436,
+    "spawn_to_first_accepted": 1.243222874822095,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76403,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.57006320799701,
+    "spawn_to_listening": 0.2016907089855522,
+    "spawn_to_first_accepted": 1.38352983398363,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76404,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.561494375113398,
+    "spawn_to_listening": 0.21025329106487334,
+    "spawn_to_first_accepted": 0.8672778329346329,
+    "kill_to_interrupted_spawn": []
+  },
+  {
+    "seed": 76405,
+    "outage": "long",
+    "lease_s": 20,
+    "kill_to_spawn": 20.56034079194069,
+    "spawn_to_listening": 0.2074840001296252,
+    "spawn_to_first_accepted": 0.7581051660235971,
+    "kill_to_interrupted_spawn": []
+  }
+]

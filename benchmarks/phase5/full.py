@@ -122,7 +122,9 @@ def mutants(out):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
-    parser.add_argument("--validate", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--validate", action="store_true")
+    mode.add_argument("--supplemental", action="store_true")
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir()
@@ -140,6 +142,11 @@ def main():
                                           (75992,"startup-repeat","long",4)):
             trial(out, seed, gate, outage, lease, None, "validation")
         mutants(out)
+        return
+    if args.supplemental:
+        for i, gate in enumerate(("/finish:before", "/finish:after", "/renew:after")):
+            for repetition in range(2):
+                trial(out, 76400 + 2*i + repetition, gate, "long", 20, None, "patched")
         return
     for seed, gate, outage, lease in schedule():
         trial(out, seed, gate, outage, lease, None, "patched")

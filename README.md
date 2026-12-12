@@ -50,7 +50,7 @@ The acceptance guarantee covers results written to the coordinator. See the [fai
 |---|---|---|
 | Serialized seeded fault injection | `1affe930bbd1e68ee315516bd0516f7f74ed8fda` | **200 runs, 200 checksums**, 54 injected worker crashes, 73 pauses, 127 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/randomized-v2/runs.jsonl) |
 | Concurrent seeded fault injection | `8dc707908ba134af702f86d82f1a11d00097a86d` | **100 runs, 1,469 checksums**, 100 injected worker crashes, 100 pauses, 200 stale rejections, and zero checker violations. [Raw data](benchmarks/phase3/concurrent-v1/runs.jsonl) |
-| Coordinator process crash and restart | `dba97f62f3068682c393f1da1646b7ca02e87dfb` | **100 paired crash trials, 110 coordinator SIGKILLs, 1,433 verified checksums** on one machine over loopback. No lost, corrupted, or double-accepted result was observed. [Full results and raw data](benchmarks/phase5/FULL-RESULTS.md) |
+| Coordinator process crash and restart | `dba97f62f3068682c393f1da1646b7ca02e87dfb` | **106 paired crash trials, 116 coordinator SIGKILLs, 1,518 verified checksums** on one machine over loopback. No lost, corrupted, or double-accepted result was observed. [Full results and raw data](benchmarks/phase5/FULL-RESULTS.md) |
 
 The public replay documents a separate historical AWS run with an AWS coordinator and multiple worker processes on one Mac. The GitHub Actions drill demonstrated a handoff from a Mac to a hosted Linux runner. Neither is a multi-machine performance benchmark. [AWS replay data](evidence/compute/aws-worker-handoff.json) · [GitHub Actions run evidence](evidence/compute/github-actions-cross-host-recovery.json)
 

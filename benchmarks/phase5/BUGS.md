@@ -15,13 +15,13 @@ the patched worker recorded one identical retry accepted with HTTP 200
 and zero redundant local computations. Each arm had one smoke trial on
 a single machine. See the [smoke comparison](RETRY-REVIEW.md).
 
-The separate ten-seed-per-arm finish-after campaign observed 23
-disconnected finishes, zero identical retries and 13 wasted computations
-with stock, and 16 disconnected finishes, 124 identical retries and four
-wasted computations with the patch. Seven patched retries returned 200
-and zero returned 409. An identical payload after a new claim and fresh
-computation is a separate execution. The results report normalizes waste
-by disconnected finishes and gives the spread across kills.
+In five short finish-after outages per arm, stock observed six disconnected
+finishes, one wasted computation and zero retries. Patched observed seven
+disconnects and seven retries accepted with HTTP 200, with zero wasted
+computations. In five long outages per arm, stock observed 17 disconnects,
+12 wasted computations and zero retries. Patched observed nine disconnects,
+four wasted computations and 117 retry attempts with no successful reply.
+The long outages exceeded the retry lease budget.
 [Full comparison](FULL-RESULTS.md#finish-after-comparison)
 
 The regression suite covers disconnect before/after commit, expiry of

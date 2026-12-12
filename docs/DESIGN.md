@@ -250,8 +250,8 @@ that changed no row. The serialized request observer can miss a file
 append if the process dies after database commit. The separate
 serialized append probe checks that window.
 
-The [full campaign](../benchmarks/phase5/FULL-RESULTS.md) compared 100
+The [full campaign](../benchmarks/phase5/FULL-RESULTS.md) compared 106
 patched crash trials with matched controls across the eight write
 boundaries, the transactional audit append, and interrupted startup.
-It validated 1,433 checksum outputs on one machine. The fault model and
+It validated 1,518 checksum outputs on one machine. The fault model and
 evidence do not extend to losing the storage device or its OS buffers.
