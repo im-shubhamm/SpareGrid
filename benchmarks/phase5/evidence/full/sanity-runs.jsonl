@@ -1,0 +1,12 @@
+{"at": 1159707.351575916, "seed": 76301, "arm": "main", "workers": 1, "repetition": 1, "window_s": 60, "accepted": 1660, "submitted": 1696, "tasks_per_second": 27.666666666666668}
+{"at": 1159767.534048, "seed": 76301, "arm": "patched", "workers": 1, "repetition": 2, "window_s": 60, "accepted": 1664, "submitted": 1696, "tasks_per_second": 27.733333333333334}
+{"at": 1159827.737595875, "seed": 76302, "arm": "patched", "workers": 1, "repetition": 3, "window_s": 60, "accepted": 1664, "submitted": 1696, "tasks_per_second": 27.733333333333334}
+{"at": 1159887.93652125, "seed": 76302, "arm": "main", "workers": 1, "repetition": 4, "window_s": 60, "accepted": 1628, "submitted": 1664, "tasks_per_second": 27.133333333333333}
+{"at": 1159948.219892791, "seed": 76303, "arm": "main", "workers": 1, "repetition": 5, "window_s": 60, "accepted": 1651, "submitted": 1696, "tasks_per_second": 27.516666666666666}
+{"at": 1160008.466473875, "seed": 76303, "arm": "patched", "workers": 1, "repetition": 6, "window_s": 60, "accepted": 1648, "submitted": 1696, "tasks_per_second": 27.466666666666665}
+{"at": 1160069.059418916, "seed": 76308, "arm": "main", "workers": 8, "repetition": 1, "window_s": 60, "accepted": 5183, "submitted": 5248, "tasks_per_second": 86.38333333333334}
+{"at": 1160129.659961333, "seed": 76308, "arm": "patched", "workers": 8, "repetition": 2, "window_s": 60, "accepted": 5013, "submitted": 5056, "tasks_per_second": 83.55}
+{"at": 1160190.212747416, "seed": 76309, "arm": "patched", "workers": 8, "repetition": 3, "window_s": 60, "accepted": 4917, "submitted": 4960, "tasks_per_second": 81.95}
+{"at": 1160250.771055166, "seed": 76309, "arm": "main", "workers": 8, "repetition": 4, "window_s": 60, "accepted": 4811, "submitted": 4864, "tasks_per_second": 80.18333333333334}
+{"at": 1160311.313177916, "seed": 76310, "arm": "main", "workers": 8, "repetition": 5, "window_s": 60, "accepted": 4818, "submitted": 4864, "tasks_per_second": 80.3}
+{"at": 1160371.858803333, "seed": 76310, "arm": "patched", "workers": 8, "repetition": 6, "window_s": 60, "accepted": 4800, "submitted": 4864, "tasks_per_second": 80.0}

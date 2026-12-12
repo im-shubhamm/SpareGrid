@@ -1,0 +1,72 @@
+{
+  "cohorts": {
+    "short": {
+      "n": 7,
+      "seeds": [
+        75001,
+        75002,
+        75003,
+        75006,
+        75007,
+        75008,
+        75009
+      ],
+      "wasted": 12,
+      "categories": {
+        "same_lease_repeats": 12,
+        "expired_without_finish": 0,
+        "finish_409": 0,
+        "other_unaccepted": 0
+      },
+      "wasted_min_median_max": [
+        0,
+        0,
+        5
+      ],
+      "kill_to_listening_min_median_max_s": [
+        0.09802008280530572,
+        0.1265641669742763,
+        0.22160445805639029
+      ],
+      "kill_to_first_coordinator_accepted_min_median_max_s": [],
+      "worker_transport_n": 27,
+      "worker_transport_min_median_max_s": [
+        2.000786666991189,
+        2.0050802079495043,
+        2.008644875138998
+      ]
+    },
+    "long": {
+      "n": 3,
+      "seeds": [
+        75004,
+        75005,
+        75010
+      ],
+      "wasted": 10,
+      "categories": {
+        "same_lease_repeats": 0,
+        "expired_without_finish": 6,
+        "finish_409": 0,
+        "other_unaccepted": 4
+      },
+      "wasted_min_median_max": [
+        0,
+        4,
+        6
+      ],
+      "kill_to_listening_min_median_max_s": [
+        3.2909492088947445,
+        4.572019082959741,
+        4.657593416981399
+      ],
+      "kill_to_first_coordinator_accepted_min_median_max_s": [],
+      "worker_transport_n": 30,
+      "worker_transport_min_median_max_s": [
+        2.000384750077501,
+        2.002196666551754,
+        2.0054500000551343
+      ]
+    }
+  }
+}

@@ -1,0 +1,288 @@
+workers=1 arm=main window=1 load=(1.23388671875, 1.8916015625, 2.14990234375)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                5437.
+Pages active:                             83709.
+Pages inactive:                           82361.
+Pages speculative:                          828.
+Pages throttled:                              0.
+Pages wired down:                        118724.
+Pages purgeable:                              3.
+"Translation faults":                6038954556.
+Pages copy-on-write:                   68412547.
+Pages zero filled:                   1081964272.
+Pages reactivated:                   2340829658.
+Pages purged:                         187669931.
+File-backed pages:                        61009.
+Anonymous pages:                         105889.
+Pages stored in compressor:             1215532.
+Pages occupied by compressor:            197350.
+Decompressions:                      2870742329.
+Compressions:                        3068945655.
+Pageins:                              337240750.
+Pageouts:                               4894906.
+Swapins:                               25285685.
+Swapouts:                              28290671.
+workers=1 arm=patched window=2 load=(2.15673828125, 2.03125, 2.18359375)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                8893.
+Pages active:                             81344.
+Pages inactive:                           83743.
+Pages speculative:                          146.
+Pages throttled:                              0.
+Pages wired down:                        119416.
+Pages purgeable:                              2.
+"Translation faults":                6039439066.
+Pages copy-on-write:                   68421801.
+Pages zero filled:                   1082052962.
+Pages reactivated:                   2341050756.
+Pages purged:                         187680571.
+File-backed pages:                        57684.
+Anonymous pages:                         107549.
+Pages stored in compressor:             1213188.
+Pages occupied by compressor:            194884.
+Decompressions:                      2870973965.
+Compressions:                        3069186480.
+Pageins:                              337246552.
+Pageouts:                               4895271.
+Swapins:                               25286058.
+Swapouts:                              28290671.
+workers=1 arm=patched window=3 load=(2.60107421875, 2.1865234375, 2.23046875)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                8724.
+Pages active:                             76640.
+Pages inactive:                           77921.
+Pages speculative:                          193.
+Pages throttled:                              0.
+Pages wired down:                        125699.
+Pages purgeable:                              2.
+"Translation faults":                6039866876.
+Pages copy-on-write:                   68428188.
+Pages zero filled:                   1082129447.
+Pages reactivated:                   2341208765.
+Pages purged:                         187691048.
+File-backed pages:                        59045.
+Anonymous pages:                          95709.
+Pages stored in compressor:             1225700.
+Pages occupied by compressor:            199298.
+Decompressions:                      2871188221.
+Compressions:                        3069423286.
+Pageins:                              337254513.
+Pageouts:                               4895379.
+Swapins:                               25286328.
+Swapouts:                              28290671.
+workers=1 arm=main window=4 load=(2.560546875, 2.29052734375, 2.26611328125)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                9326.
+Pages active:                             82021.
+Pages inactive:                           80815.
+Pages speculative:                          174.
+Pages throttled:                              0.
+Pages wired down:                        118423.
+Pages purgeable:                              2.
+"Translation faults":                6040274184.
+Pages copy-on-write:                   68433965.
+Pages zero filled:                   1082197075.
+Pages reactivated:                   2341332428.
+Pages purged:                         187700969.
+File-backed pages:                        58576.
+Anonymous pages:                         104434.
+Pages stored in compressor:             1218550.
+Pages occupied by compressor:            197744.
+Decompressions:                      2871400022.
+Compressions:                        3069642695.
+Pageins:                              337258354.
+Pageouts:                               4895445.
+Swapins:                               25286435.
+Swapouts:                              28290671.
+workers=1 arm=main window=5 load=(2.44091796875, 2.30908203125, 2.27197265625)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                9047.
+Pages active:                             70632.
+Pages inactive:                           69942.
+Pages speculative:                         2842.
+Pages throttled:                              0.
+Pages wired down:                        128232.
+Pages purgeable:                             46.
+"Translation faults":                6040861130.
+Pages copy-on-write:                   68441047.
+Pages zero filled:                   1082289894.
+Pages reactivated:                   2341645253.
+Pages purged:                         187716109.
+File-backed pages:                        56542.
+Anonymous pages:                          86874.
+Pages stored in compressor:             1232739.
+Pages occupied by compressor:            207770.
+Decompressions:                      2871728496.
+Compressions:                        3069999333.
+Pageins:                              337280770.
+Pageouts:                               4895599.
+Swapins:                               25290431.
+Swapouts:                              28295771.
+workers=1 arm=patched window=6 load=(2.84228515625, 2.45849609375, 2.33056640625)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                9307.
+Pages active:                             79095.
+Pages inactive:                           81337.
+Pages speculative:                          270.
+Pages throttled:                              0.
+Pages wired down:                        121762.
+Pages purgeable:                              2.
+"Translation faults":                6041461503.
+Pages copy-on-write:                   68448542.
+Pages zero filled:                   1082383343.
+Pages reactivated:                   2341877129.
+Pages purged:                         187731722.
+File-backed pages:                        60944.
+Anonymous pages:                          99758.
+Pages stored in compressor:             1215482.
+Pages occupied by compressor:            196753.
+Decompressions:                      2872029738.
+Compressions:                        3070305419.
+Pageins:                              337317028.
+Pageouts:                               4895716.
+Swapins:                               25294744.
+Swapouts:                              28301255.
+workers=8 arm=main window=1 load=(2.10693359375, 2.33642578125, 2.2939453125)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                9606.
+Pages active:                             79254.
+Pages inactive:                           77992.
+Pages speculative:                          558.
+Pages throttled:                              0.
+Pages wired down:                        126327.
+Pages purgeable:                              2.
+"Translation faults":                6042110561.
+Pages copy-on-write:                   68456048.
+Pages zero filled:                   1082470942.
+Pages reactivated:                   2342112555.
+Pages purged:                         187747845.
+File-backed pages:                        63853.
+Anonymous pages:                          93951.
+Pages stored in compressor:             1221728.
+Pages occupied by compressor:            194650.
+Decompressions:                      2872351118.
+Compressions:                        3070651027.
+Pageins:                              337357629.
+Pageouts:                               4895917.
+Swapins:                               25295471.
+Swapouts:                              28310607.
+workers=8 arm=patched window=2 load=(5.3154296875, 3.2607421875, 2.64404296875)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               36116.
+Pages active:                             54392.
+Pages inactive:                           65481.
+Pages speculative:                           50.
+Pages throttled:                              0.
+Pages wired down:                        126789.
+Pages purgeable:                              2.
+"Translation faults":                6042930967.
+Pages copy-on-write:                   68465059.
+Pages zero filled:                   1082641148.
+Pages reactivated:                   2342500838.
+Pages purged:                         187760292.
+File-backed pages:                        51554.
+Anonymous pages:                          68369.
+Pages stored in compressor:             1247331.
+Pages occupied by compressor:            205665.
+Decompressions:                      2872761561.
+Compressions:                        3071106021.
+Pageins:                              337374390.
+Pageouts:                               4896029.
+Swapins:                               25296869.
+Swapouts:                              28310607.
+workers=8 arm=patched window=3 load=(5.76513671875, 3.84228515625, 2.90673828125)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               36397.
+Pages active:                             61547.
+Pages inactive:                           66205.
+Pages speculative:                         1269.
+Pages throttled:                              0.
+Pages wired down:                        124081.
+Pages purgeable:                            519.
+"Translation faults":                6043820371.
+Pages copy-on-write:                   68474330.
+Pages zero filled:                   1082805280.
+Pages reactivated:                   2342953120.
+Pages purged:                         187773171.
+File-backed pages:                        52786.
+Anonymous pages:                          76235.
+Pages stored in compressor:             1242243.
+Pages occupied by compressor:            198932.
+Decompressions:                      2873222571.
+Compressions:                        3071581131.
+Pageins:                              337393920.
+Pageouts:                               4896130.
+Swapins:                               25297653.
+Swapouts:                              28312871.
+workers=8 arm=main window=4 load=(6.93994140625, 4.6064453125, 3.25927734375)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               34593.
+Pages active:                             63424.
+Pages inactive:                           68331.
+Pages speculative:                          426.
+Pages throttled:                              0.
+Pages wired down:                        126327.
+Pages purgeable:                              2.
+"Translation faults":                6044548416.
+Pages copy-on-write:                   68483147.
+Pages zero filled:                   1082966434.
+Pages reactivated:                   2343307033.
+Pages purged:                         187787391.
+File-backed pages:                        52505.
+Anonymous pages:                          79676.
+Pages stored in compressor:             1236075.
+Pages occupied by compressor:            195285.
+Decompressions:                      2873590859.
+Compressions:                        3071966043.
+Pageins:                              337400576.
+Pageouts:                               4896260.
+Swapins:                               25298458.
+Swapouts:                              28312871.
+workers=8 arm=main window=5 load=(7.07275390625, 5.08056640625, 3.52783203125)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               36049.
+Pages active:                             52977.
+Pages inactive:                           73737.
+Pages speculative:                          473.
+Pages throttled:                              0.
+Pages wired down:                        125129.
+Pages purgeable:                            155.
+"Translation faults":                6045402968.
+Pages copy-on-write:                   68491703.
+Pages zero filled:                   1083122005.
+Pages reactivated:                   2343642859.
+Pages purged:                         187797597.
+File-backed pages:                        51990.
+Anonymous pages:                          75197.
+Pages stored in compressor:             1242073.
+Pages occupied by compressor:            200062.
+Decompressions:                      2874026067.
+Compressions:                        3072428629.
+Pageins:                              337407678.
+Pageouts:                               4896351.
+Swapins:                               25299928.
+Swapouts:                              28312871.
+workers=8 arm=patched window=6 load=(8.62060546875, 5.857421875, 3.92138671875)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               36726.
+Pages active:                             63109.
+Pages inactive:                           73639.
+Pages speculative:                          178.
+Pages throttled:                              0.
+Pages wired down:                        125257.
+Pages purgeable:                              2.
+"Translation faults":                6046140407.
+Pages copy-on-write:                   68500493.
+Pages zero filled:                   1083273834.
+Pages reactivated:                   2344012855.
+Pages purged:                         187808723.
+File-backed pages:                        53201.
+Anonymous pages:                          83725.
+Pages stored in compressor:             1227565.
+Pages occupied by compressor:            189498.
+Decompressions:                      2874395069.
+Compressions:                        3072805521.
+Pageins:                              337413044.
+Pageouts:                               4896480.
+Swapins:                               25300412.
+Swapouts:                              28312871.

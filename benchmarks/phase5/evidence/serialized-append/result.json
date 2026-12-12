@@ -1,0 +1,7 @@
+{
+  "seed": 75101,
+  "committed_result_survived": true,
+  "terminal_events": 1,
+  "finish_record_present": false,
+  "client_error": "RemoteDisconnected"
+}

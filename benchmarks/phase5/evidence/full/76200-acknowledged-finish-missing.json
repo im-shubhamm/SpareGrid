@@ -1,0 +1,30 @@
+{
+  "check": "acknowledged_finish_missing",
+  "seed": 76200,
+  "job": "03410233249f4df08ecdc334a4b9b617",
+  "acknowledgement": {
+    "at": 1159554.387363958,
+    "path": "/finish",
+    "start": 1159554.363670291,
+    "body": {
+      "id": "03410233249f4df08ecdc334a4b9b617",
+      "lease": "821c7a2571794143ab53f70ad40e19be",
+      "protocol_version": 2,
+      "attempt": 1,
+      "result": "e73f2e7ed1d4b91c50992f29bb0b57f65b7c050a6d6cac3553fee694cd27f5ff",
+      "failed": false
+    },
+    "reply": {
+      "accepted": true
+    }
+  },
+  "post_restart": [
+    {
+      "id": "03410233249f4df08ecdc334a4b9b617",
+      "state": "running",
+      "lease": "821c7a2571794143ab53f70ad40e19be",
+      "attempts": 1,
+      "result": null
+    }
+  ]
+}

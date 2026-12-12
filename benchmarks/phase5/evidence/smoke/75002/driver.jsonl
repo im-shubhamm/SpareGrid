@@ -1,0 +1,6 @@
+{"at": 1148794.030492375, "started": "original", "point": "/batches:after"}
+{"at": 1148794.124476541, "ready": "original"}
+{"at": 1148794.313672666, "path": "/batches", "acknowledged": false, "error": "RemoteDisconnected"}
+{"at": 1148794.315698333, "killed": {"point": "/batches:after", "at": 1148794.294544291, "id": "341d450185614e44b7dba9527686ee6f", "kill_at": 1148794.311753875, "generation": "original"}}
+{"at": 1148794.31918475, "started": "restarted", "point": "observe-only"}
+{"at": 1148794.409773958, "ready": "restarted"}

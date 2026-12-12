@@ -1,0 +1,5 @@
+{"at": 1157348.2634595, "path": "/claim", "start": 1157348.226122291, "body": {"kinds": ["checksum"], "availability": "ready"}, "reply": {"id": "4d87eb11e3774b2eba02ec7781296ff9", "lease": "245f7b8c48dd4fac80738fa6b076f124", "attempt": 1}}
+{"at": 1157348.448722083, "computed": {"id": "4d87eb11e3774b2eba02ec7781296ff9", "lease": "245f7b8c48dd4fac80738fa6b076f124", "attempt": 1}, "result": "0af73b8b295c2a9641774028e6fdb493e91cad0ebef4b39b0447c16336909677"}
+{"at": 1157348.47509375, "path": "/finish", "start": 1157348.448842958, "body": {"id": "4d87eb11e3774b2eba02ec7781296ff9", "lease": "245f7b8c48dd4fac80738fa6b076f124", "protocol_version": 2, "attempt": 1, "result": "0af73b8b295c2a9641774028e6fdb493e91cad0ebef4b39b0447c16336909677", "failed": false}, "reply": {"accepted": true}}
+{"at": 1157348.492709208, "path": "/claim", "start": 1157348.47517525, "body": {"kinds": ["checksum"], "availability": "ready"}, "status": null, "error": "URLError"}
+{"at": 1157350.520633875, "path": "/claim", "start": 1157350.49546375, "body": {"kinds": ["checksum"], "availability": "ready"}, "reply": {"job": null}}

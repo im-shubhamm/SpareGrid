@@ -1,0 +1,6 @@
+{
+  "machine": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "cores": 8,
+  "commit": "c1098038d6127020ae2335801c365d8d65cfd70c",
+  "hook_unset_stock_dispatch": true
+}

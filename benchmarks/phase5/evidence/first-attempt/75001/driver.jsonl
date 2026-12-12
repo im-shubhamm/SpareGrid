@@ -1,0 +1,5 @@
+{"at": 1148763.928842291, "started": "original", "point": "/batches:before"}
+{"at": 1148764.022507166, "ready": "original"}
+{"at": 1148764.29720275, "killed": {"point": "/batches:before", "at": 1148764.275294333, "kill_at": 1148764.293166125, "generation": "original"}}
+{"at": 1148764.300388666, "started": "restarted", "point": "observe-only"}
+{"at": 1148764.446730375, "ready": "restarted"}

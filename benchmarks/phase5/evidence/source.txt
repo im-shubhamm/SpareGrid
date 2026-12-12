@@ -1,0 +1,7 @@
+Coordinator and worker commit c1098038d6127020ae2335801c365d8d65cfd70c
+SHA-256 of measured smoke driver before tightening the mutation-only check:
+2a34d0518cfa97e6914f19b6f95b645a0f31ea2e0d6892217ad67d48e0b86357  smoke.py
+SHA-256 of coordinator/worker instrumentation used in smoke and sanity:
+42d9c5cb2ef5ba6d7b4f261724496e1b264a1f82eab00204d8336d2d3f31e225  launch.py
+SHA-256 of no-hook sanity driver:
+c885fd439bb36d39897627291c2a6597f374b9614750b2b67c8e591a8dd165be  sanity.py
