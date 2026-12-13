@@ -7,6 +7,7 @@ import hashlib
 import hmac
 from http.client import HTTPException
 import json
+import logging
 import math
 from io import BytesIO
 import os
@@ -15,7 +16,7 @@ import re
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
-from threading import Event, Thread
+from threading import Event, Thread, TIMEOUT_MAX
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import time
 from urllib.error import HTTPError
@@ -258,6 +259,85 @@ def coordinator_url():
     return os.getenv("SPAREGRID_URL", "http://127.0.0.1:8000").rstrip("/")
 
 
+class InvalidReply(HTTPException):
+    """An unusable response whose server-side effect may already have happened."""
+
+
+def valid_lease_interval(value):
+    return type(value) in (int, float) and 0 < value <= TIMEOUT_MAX
+
+
+def validate_reply(path, reply):
+    invalid = InvalidReply(f"Invalid reply shape for {path}")
+    if not isinstance(reply, dict):
+        raise invalid
+
+    def required_text(record, *keys):
+        return all(isinstance(record.get(key), str) and record[key] for key in keys)
+
+    if path == "/claim":
+        if "job" not in reply:
+            raise invalid
+        job = reply["job"]
+        if job is None:
+            return reply
+        if (not isinstance(job, dict) or not required_text(job, "id", "kind", "lease")
+                or job["kind"] not in KINDS or not isinstance(job.get("input"), str)):
+            raise invalid
+        try:
+            decode_payload(job["input"])
+        except ValueError as error:
+            raise invalid from error
+        version = job.get("protocol_version", 1)
+        if type(version) is not int or version not in (1, 2):
+            raise invalid
+        timed_fields = ("lease_seconds", "remaining_seconds")
+        if version == 2 or any(key in job for key in timed_fields):
+            if (version != 2 or type(job.get("attempt")) is not int or job["attempt"] < 1
+                    or not all(valid_lease_interval(job.get(key)) for key in timed_fields)):
+                raise invalid
+    elif path == "/renew":
+        if reply.get("accepted") is not True or not valid_lease_interval(reply.get("remaining_seconds")):
+            raise invalid
+    elif path == "/finish":
+        if reply.get("accepted") is not True:
+            raise invalid
+    elif path == "/pair/create":
+        if not required_text(reply, "code"):
+            raise invalid
+    elif path == "/pair/redeem":
+        if not required_text(reply, "id", "token"):
+            raise invalid
+    elif path in ("/jobs", "/batches"):
+        if not required_text(reply, "id"):
+            raise invalid
+    elif path.startswith("/jobs/"):
+        states = ("queued", "running", "complete", "failed", "cancelled")
+        if (not required_text(reply, "id", "kind", "state") or reply["kind"] not in KINDS
+                or reply["state"] not in states or "result" not in reply):
+            raise invalid
+        if reply["state"] == "complete":
+            if not isinstance(reply["result"], str):
+                raise invalid
+            if reply["kind"] != "checksum":
+                try:
+                    decode_payload(reply["result"])
+                except ValueError as error:
+                    raise invalid from error
+    elif path.startswith("/batches/") and path.count("/") == 2:
+        counts, tasks = reply.get("counts"), reply.get("tasks")
+        states = ("queued", "running", "complete", "failed", "cancelled")
+        if (not required_text(reply, "id") or not isinstance(counts, dict)
+                or not all(type(counts.get(key)) is int and counts[key] >= 0 for key in states)
+                or not isinstance(tasks, list)):
+            raise invalid
+        for task in tasks:
+            if (not isinstance(task, dict) or not required_text(task, "id", "kind", "state", "label")
+                    or task["kind"] not in KINDS or task["state"] not in states):
+                raise invalid
+    return reply
+
+
 def request(path, body=None, *, credentials=None, anonymous=False, timeout=5):
     url = credentials["url"] if credentials else coordinator_url()
     headers = {}
@@ -265,23 +345,51 @@ def request(path, body=None, *, credentials=None, anonymous=False, timeout=5):
         token = credentials["token"] if credentials else os.environ["SPAREGRID_OWNER_TOKEN"]
         headers["Authorization"] = "Bearer " + token
     data = None if body is None else json.dumps(body).encode()
-    with build_opener(NoRedirects()).open(Request(url + path, data=data, headers=headers),
-                                         timeout=timeout) as response:
-        return json.load(response)
+    try:
+        with build_opener(NoRedirects()).open(Request(url + path, data=data, headers=headers),
+                                             timeout=timeout) as response:
+            try:
+                reply = json.load(response)
+            except (ValueError, RecursionError) as error:
+                raise InvalidReply(f"Invalid JSON in {path} reply") from error
+    except HTTPError as error:
+        if path == "/finish" and error.code in (502, 504):
+            error.close()
+            raise InvalidReply(f"Gateway returned HTTP {error.code} for {path}") from error
+        raise
+    return validate_reply(path, reply)
 
 
 def pair(name, path):
-    # Reserve the file before redeeming the single-use code.
     path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    if os.path.lexists(path):
+        raise FileExistsError(path)
+    code = getpass.getpass("One-time worker pairing code: ").strip()
     try:
+        credentials = request("/pair/redeem", {"name": name, "code": code}, anonymous=True)
+    except (HTTPException, OSError) as error:
+        if isinstance(error, HTTPError) and error.code < 500:
+            raise
+        raise SystemExit(f"Pairing outcome is unknown: {error}. "
+                         "The invite may already be consumed. Get a new invite.") from None
+
+    # Publish a complete credential file, without replacing an existing file.
+    with TemporaryDirectory(dir=path.parent) as directory:
+        temporary = Path(directory) / "credentials.json"
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "w") as file:
-            code = getpass.getpass("One-time worker pairing code: ").strip()
-            credentials = request("/pair/redeem", {"name": name, "code": code}, anonymous=True)
             json.dump({**credentials, "url": coordinator_url()}, file)
-    except BaseException:
-        path.unlink(missing_ok=True)
-        raise
+        os.link(temporary, path)
+
+
+def submit_once(path, payload):
+    try:
+        return request(path, payload)["id"]
+    except (HTTPException, OSError) as error:
+        if isinstance(error, HTTPError) and error.code < 500:
+            raise
+        raise SystemExit(f"Submission outcome is unknown: {error}. "
+                         "Check the coordinator before resubmitting. Do not resubmit blindly.") from None
 
 
 def worker_availability(pause_file, max_load):
@@ -326,6 +434,14 @@ def keep_lease(credentials, job, identity, confirmed_deadline, stopped, abandone
         delay = min(delay, max(0, deadline - time.monotonic()))
 
 
+def heartbeat_guard(credentials, job, identity, confirmed_deadline, stopped, abandoned):
+    try:
+        keep_lease(credentials, job, identity, confirmed_deadline, stopped, abandoned)
+    except Exception:
+        abandoned.set()
+        logging.getLogger(__name__).exception("Worker heartbeat failed; abandoning task")
+
+
 def work_once(credentials, kinds, availability="ready"):
     claimed_at = time.monotonic()
     job = request("/claim", {"kinds": kinds, "availability": availability},
@@ -342,7 +458,7 @@ def work_once(credentials, kinds, availability="ready"):
         # The heartbeat publishes acknowledged deadlines here. The foreground
         # reads the final value after joining the heartbeat thread.
         confirmed_deadline = [claimed_at + job["remaining_seconds"]]
-        heartbeat = Thread(target=keep_lease,
+        heartbeat = Thread(target=heartbeat_guard,
                            args=(credentials, job, identity, confirmed_deadline, stopped, abandoned))
         heartbeat.start()
     failed = False
@@ -469,14 +585,14 @@ def main():
         print("Worker paired.")
     elif args.command == "submit":
         payload = base64.b64encode(args.file.read_bytes()).decode()
-        print(request("/jobs", {"kind": args.kind, "input": payload})["id"])
+        print(submit_once("/jobs", {"kind": args.kind, "input": payload}))
     elif args.command == "submit-batch":
         tasks = [
             {"kind": args.kind, "label": file.name,
              "input": base64.b64encode(file.read_bytes()).decode()}
             for file in args.files
         ]
-        print(request("/batches", {"tasks": tasks})["id"])
+        print(submit_once("/batches", {"tasks": tasks}))
     elif args.command == "batch-status":
         print(json.dumps(request("/batches/" + args.id), indent=2))
     elif args.command == "status":
@@ -485,8 +601,9 @@ def main():
         job = request("/jobs/" + args.id)
         if job["state"] != "complete":
             parser.error(f"Task is {job['state']}. Only completed tasks can be downloaded.")
+        output = output_bytes(job)
         with args.output.open("xb") as file:
-            file.write(output_bytes(job))
+            file.write(output)
     elif args.command == "download-batch":
         try:
             download_batch(request("/batches/" + args.id), args.output)
@@ -529,4 +646,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except InvalidReply as error:
+        raise SystemExit(str(error)) from None
