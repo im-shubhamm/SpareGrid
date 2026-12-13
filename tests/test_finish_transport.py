@@ -22,7 +22,7 @@ class FinishTransportTests(unittest.TestCase):
     def exercise_drop(self, after_commit):
         worker = self.pair()
         batch = self.submit()
-        payloads, outcomes = [], []
+        payloads, outcomes, dropped = [], [], []
         original_request, original_reply = self.request, Handler.reply
         original_post = Handler.handle_one_request
 
@@ -40,7 +40,8 @@ class FinishTransportTests(unittest.TestCase):
 
         def close_connection(handler):
             handler.close_connection = True
-            handler.connection.shutdown(socket.SHUT_RDWR)
+            dropped.append(handler.path)
+            handler.connection.shutdown(socket.SHUT_WR)
 
         def post(handler):
             # Intercept only the first finish, after parsing the request line
@@ -49,7 +50,10 @@ class FinishTransportTests(unittest.TestCase):
                 do_post = handler.do_POST
 
                 def drop_before_write():
-                    if handler.path == "/finish" and len(payloads) == 1:
+                    if handler.path == "/finish" and not dropped:
+                        # Drain the body before half-closing, so unread TCP
+                        # data cannot turn the intended EOF into a reset.
+                        handler.rfile.read(int(handler.headers["Content-Length"]))
                         close_connection(handler)
                     else:
                         do_post()
@@ -58,7 +62,7 @@ class FinishTransportTests(unittest.TestCase):
             return original_post(handler)
 
         def reply(handler, body, status=200, kind="application/json", **kwargs):
-            if after_commit and handler.path == "/finish" and len(payloads) == 1:
+            if after_commit and handler.path == "/finish" and not dropped:
                 self.assertEqual(status, 200)
                 self.assertEqual(body, {"accepted": True})
                 close_connection(handler)
@@ -68,6 +72,7 @@ class FinishTransportTests(unittest.TestCase):
         with patch.object(compute_api, "request", observe), \
              patch.object(Handler, "handle_one_request", post), patch.object(Handler, "reply", reply):
             self.assertTrue(compute_api.work_once(worker, ["checksum"]))
+        self.assertEqual(dropped, ["/finish"])
         self.assertEqual(len(payloads), 2)
         self.assertEqual(payloads[0], payloads[1])
         self.assertEqual(outcomes, ["connection dropped", {"accepted": True}])
