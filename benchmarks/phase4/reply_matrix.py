@@ -52,6 +52,19 @@ def child():
             return result
 
         api.execute = observed
+    if os.environ.get("MATRIX_OBSERVE_BUDGET") == "1":
+        request = api.request
+
+        def timed_request(path, *args, **kwargs):
+            started = time.monotonic()
+            try:
+                return request(path, *args, **kwargs)
+            finally:
+                event = dict(path=path, start=started, end=time.monotonic(),
+                             timeout=kwargs.get("timeout", 5))
+                print("MATRIX_REQUEST " + json.dumps(event), flush=True)
+
+        api.request = timed_request
     try:
         api.main()
     except Exception as error:
@@ -202,6 +215,7 @@ def run(source, out, endpoint, variant, seed, *, persistent=False, long_compute=
                 "download": ["download", str(job), str(folder / "download.bin")]}.get(
                     endpoint, ["work", "--credentials", str(credentials), "--kind", "checksum"])
         env = dict(os.environ, MATRIX_SOURCE=str(source), MATRIX_INVITE=code,
+                   MATRIX_OBSERVE_BUDGET="1" if persistent else "0",
                    MATRIX_COMPUTE_DELAY=("7.5" if long_compute else "6.2" if persistent else "2.7")
                    if endpoint == "renew" else "0",
                    SPAREGRID_OWNER_TOKEN=token, SPAREGRID_URL=url)

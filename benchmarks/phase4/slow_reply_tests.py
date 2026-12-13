@@ -66,14 +66,20 @@ class WireReplyTests(unittest.TestCase):
                 row, trace, log = future.result()
                 self.assertTrue(row["worker_alive"])
                 self.assertNotIn("Traceback", log)
-                bad = [entry for entry in trace if entry["injected"]]
-                self.assertGreater(len(bad), 1)
+                client = [json.loads(line.removeprefix("MATRIX_REQUEST "))
+                          for line in log.splitlines() if line.startswith("MATRIX_REQUEST ")]
+                calls = sorted((entry for entry in client if entry["path"] == "/" + endpoint),
+                               key=lambda entry: entry["start"])
+                self.assertGreater(len(calls), 1)
                 min_gap = 2 if endpoint == "claim" else .25
-                self.assertTrue(all(b["start"]-a["at"] >= min_gap for a,b in zip(bad, bad[1:])))
+                self.assertTrue(all(b["start"]-a["end"] >= min_gap for a,b in zip(calls, calls[1:])))
                 if endpoint != "claim":
-                    self.assertLessEqual(len(bad), 1 + int(reply_matrix.LEASE/.25))
-                    claim = next(entry for entry in trace if entry["path"] == "/claim")
-                    self.assertLess(bad[-1]["at"]-claim["at"], reply_matrix.LEASE)
+                    self.assertLessEqual(len(calls), 1 + int(reply_matrix.LEASE/.25))
+                    claim = next(entry for entry in client if entry["path"] == "/claim")
+                    deadline = claim["start"] + reply_matrix.LEASE
+                    for call in calls if endpoint == "renew" else calls[1:]:
+                        self.assertLess(call["start"], deadline)
+                        self.assertLessEqual(call["timeout"], deadline - call["start"] + .02)
                 self.assertLessEqual(row["terminal_events"], 1)
                 if endpoint == "renew":
                     self.assertFalse(any(entry["path"] == "/finish" for entry in trace))
