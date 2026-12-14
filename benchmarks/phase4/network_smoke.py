@@ -26,13 +26,16 @@ from smoke import ROOT, append, api, check, close_process, export, wait_for
 from reply_matrix import start
 from tools.check_history import Violation
 
-LEASE = 4
+LEASE = int(os.environ.get("P4_LEASE", "4"))
 MODES = ("concurrent", "serialized")
 
 
 def child():
     role = sys.argv.pop(1)
     if role == "coordinator":
+        if LEASE == 20:
+            api.main()
+            return
         from unittest.mock import patch
         from compute_queue import ComputeQueue
         claim, renew = ComputeQueue.claim, ComputeQueue.renew
@@ -98,7 +101,20 @@ def child():
     api.main()
 
 
-def scenario(number, ordinal):
+def scenario(number, ordinal, expanded=False):
+    if expanded:
+        cell = ordinal // 2
+        route = ("/claim", "/renew", "/finish")[cell % 3]
+        if number in (1, 3):
+            return route, "latency-jitter" if number == 1 else "lost-reply"
+        if number == 2:
+            return route, ("request-drop", "request-reset")[(cell // 3) % 2]
+        if number == 8:
+            return route, "duplicate-reordered"
+        if number == 9:
+            kinds = ("partial", "html-502", "html-504", "empty", "truncated",
+                     "empty-object", "wrong-shape", "missing-field", "wrong-type")
+            return route, kinds[(cell // 3) % len(kinds)]
     route = ("/claim", "/renew", "/finish")[ordinal % 3]
     variants = {
         1: (route, "latency-jitter"),
@@ -122,7 +138,7 @@ def read_jsonl(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.endswith("}")]
 
 
-def rpc(port, path, token, body, timeout=8):
+def rpc(port, path, token, body, timeout=max(8, LEASE + 6)):
     conn = HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         headers = {"Content-Type":"application/json"}
@@ -156,7 +172,7 @@ class Fault:
         with self.lock:
             if self.window is not None or path != self.route:
                 return False
-            if path == "/claim" and job is None and self.variant != "trickle":
+            if path == "/claim" and job is None and self.variant not in ("trickle", "request-drop", "request-reset"):
                 return False
             begin = time.monotonic()
             self.window = [begin, None]
@@ -184,7 +200,7 @@ def stream_request(port, path, token, body, fault, db):
     headers = (f"POST {path} HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer {token}\r\n"
                f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
                "Connection: close\r\n\r\n").encode()
-    with socket.create_connection(("127.0.0.1", port), timeout=8) as conn:
+    with socket.create_connection(("127.0.0.1", port), timeout=max(8, LEASE + 6)) as conn:
         conn.sendall(headers)
         if fault.variant in ("request-reset", "request-drop"):
             conn.sendall(body[:len(body)//2])
@@ -234,7 +250,7 @@ def make_proxy(fault, port, index, db):
             hit = False
             job = None
             try:
-                if index and not fault.release_peers.wait(12):
+                if index and not fault.release_peers.wait(LEASE + 12):
                     raise TimeoutError("Peer gate never released")
                 if index == 0 and time.monotonic() < fault.blocked_until:
                     return
@@ -295,12 +311,24 @@ def make_proxy(fault, port, index, db):
                                    endpoint=path, status=code, job=copy.get("job"), accepted=copy.get("accepted"))
                             fault.finish()
                         Thread(target=duplicate, daemon=True).start()
-                    elif fault.variant in ("empty","partial","wrong-shape","html-502","html-504"):
+                    elif fault.variant in ("empty","partial","wrong-shape","html-502","html-504",
+                                           "truncated","empty-object","missing-field","wrong-type"):
                         time.sleep(fault.duration)
                         if fault.variant == "empty":
                             payload = b""
                         elif fault.variant == "wrong-shape":
                             payload = b"[]"
+                        elif fault.variant == "truncated":
+                            payload = payload[:max(1, len(payload)//2)]
+                        elif fault.variant == "empty-object":
+                            payload = b"{}"
+                        elif fault.variant in ("missing-field", "wrong-type"):
+                            field = "job" if path == "/claim" else "accepted"
+                            if fault.variant == "missing-field":
+                                reply.pop(field, None)
+                            else:
+                                reply[field] = "invalid"
+                            payload = json.dumps(reply).encode()
                         elif fault.variant == "partial":
                             declared = len(payload)
                             payload = payload[:len(payload)//2]
@@ -327,14 +355,14 @@ def make_proxy(fault, port, index, db):
     return ThreadingHTTPServer(("127.0.0.1", 0), Forward)
 
 
-def one(out, seed, number, ordinal, mode, control):
+def one(out, seed, number, ordinal, mode, control, *, expanded=False):
     out.mkdir()
     rng = random.Random(seed)
     count, workers = rng.randint(10,20), rng.randint(3,6)
     inputs = [rng.randbytes(256) for _ in range(count)]
     arm = "short" if ordinal % 2 == 0 else "long"
-    duration = rng.uniform(.35,.48) if arm == "short" else rng.uniform(4.35,4.55)
-    route, variant = scenario(number, ordinal)
+    duration = rng.uniform(.35,.48) if arm == "short" else LEASE + rng.uniform(.35,.55)
+    route, variant = scenario(number, ordinal, expanded)
     print(f"seed={seed} scenario={number} endpoint={route} variant={variant} {arm} {mode} control={control}",
           flush=True)
     db = out/"queue.db"
@@ -379,7 +407,7 @@ def one(out, seed, number, ordinal, mode, control):
             path = private/str(index)
             path.write_text(json.dumps(dict(json.loads(payload),url=url)))
             path.chmod(0o600)
-            delay = 5.5 if route=="/renew" else 0
+            delay = LEASE + 1.5 if route=="/renew" else 0
             if number == 5:
                 delay = .02 if control else duration
             if number == 7:
@@ -429,7 +457,7 @@ def one(out, seed, number, ordinal, mode, control):
                     json.dumps(r)+"\n" for r in records[:error.line]))
                 raise
         try:
-            wait_for(done,30)
+            wait_for(done, 3 * LEASE + 20)
             completed_at = time.monotonic()
             begin_fault, measured_heal = fault.window
             heal = begin_fault+duration if control else measured_heal
@@ -467,6 +495,12 @@ def one(out, seed, number, ordinal, mode, control):
                 repeat = next((e for e in decisions if e["worker"]==0 and e["endpoint"]=="/claim"
                                and e["task"]==hit["task"] and e["status"]==200),None)
                 assert repeat and (repeat["lease"],repeat["attempt"])==(hit["lease"],hit["attempt"])
+            if not control and number == 3 and route == "/finish" and arm == "short":
+                hit = hits[0]
+                assert any(e["worker"] == 0 and e["endpoint"] == "/finish" and
+                           e["task"] == hit["task"] and e["lease"] == hit["lease"] and
+                           e["attempt"] == hit["attempt"] and e["status"] == 200
+                           for e in decisions), "No successful same-lease finish retry"
             if not control and number == 4:
                 assert hits[0]["upstream"] == (409 if arm=="long" else 200), hits
             if not control and number == 5 and arm=="long":
