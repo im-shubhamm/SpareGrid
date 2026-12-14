@@ -25,6 +25,7 @@ from types import SimpleNamespace
 from smoke import ROOT, append, api, check, close_process, export, wait_for
 from reply_matrix import start
 from tools.check_history import Violation
+from gate_checks import audit_gate
 
 LEASE = int(os.environ.get("P4_LEASE", "4"))
 MODES = ("concurrent", "serialized")
@@ -69,7 +70,11 @@ def child():
             append(trace, event="error", path=path, start=begin, kind=type(error).__name__,
                    status=getattr(error, "code", None))
             raise
-        append(trace, event="reply", path=path, start=begin)
+        metadata = {}
+        if path == "/renew":
+            metadata = dict(task=body["id"], attempt=body["attempt"],
+                            deadline=begin + reply["remaining_seconds"])
+        append(trace, event="reply", path=path, start=begin, **metadata)
         if path == "/finish" and reply["accepted"]:
             append(trace.parent / "acknowledged.jsonl", endpoint=path, job=body["id"], result=body["result"])
         return reply
@@ -561,8 +566,9 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
             if not control and number == 10:
                 assert any(e["worker"] and e["endpoint"]=="/finish" and e["status"]==200
                            and begin_fault<=e["at"]<=heal for e in decisions), "No peer finish during trickle"
-            confirmed = next((e["deadline"]-begin_fault for e in clients[0]
-                              if e["event"]=="heartbeat-start" and e["task"]==marker["task"]), LEASE)
+            confirmed = next((e["deadline"]-begin_fault for e in reversed(clients[0])
+                              if "deadline" in e and e["task"]==marker["task"]
+                              and e["at"] <= begin_fault), LEASE)
             budget = confirmed if route!="/claim" and 0<confirmed<=LEASE else LEASE
             retry = {}
             for i, entries in clients.items():
@@ -575,6 +581,9 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
                           audit=mode, tasks=count, workers=workers, lease_s=LEASE,
                           duration_s=interval, budget_at_gate_s=budget, missed_gates=0, checker=checked,
                           retry_load=retry, elapsed_s=completed_at-begin)
+            reasons = audit_gate(result, read_jsonl(fault.faults), decisions)
+            if reasons:
+                raise MissedGate("; ".join(reasons))
             (out/"result.json").write_text(json.dumps(result,indent=2)+"\n")
             return result
         except BaseException as error:
