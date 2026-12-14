@@ -164,11 +164,17 @@ class Fault:
         self.window = None
         self.done = Event()
         self.blocked_until = 0
+        self.held_finish = None
         self.upstream_job = None
         self.events = out / "proxy.jsonl"
         self.faults = out / "fault.jsonl"
 
-    def mark(self, path, request_id, job=None):
+    def holds_finish(self, path, request):
+        identity = (request.get("id"), request.get("lease"), request.get("attempt"))
+        with self.lock:
+            return path == "/finish" and self.held_finish == identity and not self.done.is_set()
+
+    def mark(self, path, request_id, job=None, *, request=None):
         with self.lock:
             if self.window is not None or path != self.route:
                 return False
@@ -176,6 +182,8 @@ class Fault:
                 return False
             begin = time.monotonic()
             self.window = [begin, None]
+            if self.variant == "held-pre-submit" and not self.control:
+                self.held_finish = (job, request["lease"], request["attempt"])
             append(self.faults, event="start", endpoint=path, request=request_id,
                    variant=self.variant, control=self.control, start=begin,
                    planned_s=self.duration, task=job)
@@ -247,7 +255,7 @@ def make_proxy(fault, port, index, db):
             identity = secrets.token_hex(5)
             status = delivered = None
             upstream = None
-            hit = False
+            hit = blocked_retry = False
             job = None
             try:
                 if index and not fault.release_peers.wait(LEASE + 12):
@@ -258,7 +266,10 @@ def make_proxy(fault, port, index, db):
                     raise TimeoutError("Trickle was never armed")
                 pre = fault.variant in ("request-drop", "request-reset", "held-pre-submit", "trickle", "partition")
                 if index == 0 and pre and (path != "/claim" or fault.upstream_job is None):
-                    hit = fault.mark(path, identity, request.get("id"))
+                    hit = fault.mark(path, identity, request.get("id"), request=request)
+                    if not hit and fault.holds_finish(path, request):
+                        blocked_retry = True
+                        return
                 if hit and not fault.control:
                     if fault.variant in ("request-drop","request-reset"):
                         stream_request(port, path, token, body, fault, db)
@@ -347,7 +358,7 @@ def make_proxy(fault, port, index, db):
                 pass
             finally:
                 append(fault.events, worker=index, endpoint=path, request=identity, start=started,
-                       upstream=upstream, status=delivered, fault=hit,
+                       upstream=upstream, status=delivered, fault=hit, blocked_retry=blocked_retry,
                        task=job["id"] if job else request.get("id"),
                        lease=job["lease"] if job else request.get("lease"),
                        attempt=job["attempt"] if job else request.get("attempt"))
@@ -502,7 +513,14 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
                            e["attempt"] == hit["attempt"] and e["status"] == 200
                            for e in decisions), "No successful same-lease finish retry"
             if not control and number == 4:
-                assert hits[0]["upstream"] == (409 if arm=="long" else 200), hits
+                original = hits[0]
+                assert original["upstream"] == (409 if arm=="long" else 200), hits
+                retries = [event for event in decisions if event["worker"] == 0
+                           and event["endpoint"] == "/finish" and event["request"] != original["request"]
+                           and (event["task"], event["lease"], event["attempt"]) ==
+                               (original["task"], original["lease"], original["attempt"])
+                           and begin_fault <= event["start"] < heal]
+                assert all(event["blocked_retry"] and event["upstream"] is None for event in retries), retries
             if not control and number == 5 and arm=="long":
                 assert any(e["worker"]==0 and e["endpoint"]=="/renew" and e["status"]==200
                            and e["task"]==marker["task"] for e in decisions)
