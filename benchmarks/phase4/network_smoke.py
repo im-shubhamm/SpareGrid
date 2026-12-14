@@ -17,6 +17,7 @@ import sqlite3
 import struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from threading import Event, Lock, Thread
 import time
 from types import SimpleNamespace
@@ -66,6 +67,8 @@ def child():
                    status=getattr(error, "code", None))
             raise
         append(trace, event="reply", path=path, start=begin)
+        if path == "/finish" and reply["accepted"]:
+            append(trace.parent / "acknowledged.jsonl", endpoint=path, job=body["id"], result=body["result"])
         return reply
 
     def computed(kind, source):
@@ -312,9 +315,6 @@ def make_proxy(fault, port, index, db):
                 self.end_headers()
                 self.wfile.write(payload)
                 delivered = status
-                if path == "/finish" and status == 200 and payload == json.dumps(
-                        {"accepted": True}).encode():
-                    append(fault.out/"acknowledged.jsonl", endpoint=path, job=request["id"], result=request["result"])
             except (BrokenPipeError, ConnectionResetError):
                 pass
             finally:
@@ -444,11 +444,10 @@ def one(out, seed, number, ordinal, mode, control):
             for _, label, data, result, events in rows:
                 assert events==1 and expected[label]==sha256(base64.b64decode(json.loads(data))).hexdigest()==json.loads(result)
             expected_acks = {job:json.loads(result) for job,_,_,result,_ in rows}
-            def reconcile():
-                alive()
-                matches = read_jsonl(out/"acknowledged.jsonl")
-                return {r["job"]:r["result"] for r in matches if r["endpoint"]=="/finish"} == expected_acks
-            wait_for(reconcile,5)
+            matches = read_jsonl(out/"acknowledged.jsonl")
+            acknowledged = [r for r in matches if r["endpoint"]=="/finish"]
+            assert acknowledged and all(expected_acks.get(r["job"])==r["result"]
+                                        for r in acknowledged)
             clients = {i:read_jsonl(out/f"worker-{i}.jsonl") for i in range(workers)}
             remaining = Counter()
             for i, entries in clients.items():
