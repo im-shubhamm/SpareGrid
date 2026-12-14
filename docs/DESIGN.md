@@ -255,3 +255,16 @@ patched crash trials with matched controls across the eight write
 boundaries, the transactional audit append, and interrupted startup.
 It validated 1,518 checksum outputs on one machine. The fault model and
 evidence do not extend to losing the storage device or its OS buffers.
+
+## Worker and client limitations
+
+No supervisor restarts a dead worker. A coordinator can commit invite
+redemption before an unusable pairing reply arrives. The invite is then
+consumed and the client needs a new one. Pairing publishes credentials
+with an atomic hard link and requires a filesystem that supports links.
+
+Claim reply validation decodes the input once before the worker decodes
+it for execution. The checksum-sized checks did not isolate a measurable
+cost for that extra decode. Persistent bad replies can keep a long-lived
+worker polling with backoff indefinitely. Retries for an individual renew
+or finish remain bounded by the last confirmed lease budget.
