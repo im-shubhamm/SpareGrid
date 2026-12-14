@@ -282,7 +282,7 @@ def make_proxy(fault, port, index, db):
             token = self.headers["Authorization"].removeprefix("Bearer ")
             path = self.path
             identity = secrets.token_hex(5)
-            status = delivered = None
+            status = delivered = response_write_at = None
             upstream = None
             hit = blocked_retry = False
             job = None
@@ -379,6 +379,8 @@ def make_proxy(fault, port, index, db):
                 self.send_response(status)
                 self.send_header("Content-Length", str(locals().get("declared", len(payload))))
                 self.send_header("Content-Type", "application/json")
+                # end_headers flushes the first response bytes to the client.
+                response_write_at = time.monotonic()
                 self.end_headers()
                 self.wfile.write(payload)
                 delivered = status
@@ -386,7 +388,8 @@ def make_proxy(fault, port, index, db):
                 pass
             finally:
                 append(fault.events, worker=index, endpoint=path, request=identity, start=started,
-                       upstream=upstream, status=delivered, fault=hit, blocked_retry=blocked_retry,
+                       upstream=upstream, status=delivered, response_write_at=response_write_at,
+                       fault=hit, blocked_retry=blocked_retry,
                        task=job["id"] if job else request.get("id"),
                        lease=job["lease"] if job else request.get("lease"),
                        attempt=job["attempt"] if job else request.get("attempt"))

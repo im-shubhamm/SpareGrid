@@ -5,6 +5,20 @@ from gate_checks import audit_gate
 
 
 class GateTests(unittest.TestCase):
+    def test_seed_81101_early_response_is_rejected(self):
+        result = dict(control=False, variant="latency-jitter", arm="long", budget_at_gate_s=4)
+        markers = [
+            dict(event="start", request="claim", start=0, planned_s=4.52787298),
+            dict(event="heal", start=0, end=4.53008092),
+        ]
+        original = dict(worker=0, endpoint="/claim", request="claim", start=0,
+                        upstream=200, status=200, at=4.531, response_write_at=4.5302)
+        self.assertEqual(audit_gate(result, markers, [original]), [])
+        mutant = dict(original, response_write_at=.01)
+        self.assertEqual(audit_gate(result, markers, [mutant]), ["response released before healing"])
+        self.assertIn("no response-write timestamp",
+                      audit_gate(result, markers, [dict(original, response_write_at=None)])[0])
+
     def test_leaked_retry_and_wrong_duration_are_missed_gates(self):
         result = dict(control=False, variant="held-pre-submit", arm="long", budget_at_gate_s=20)
         markers = [

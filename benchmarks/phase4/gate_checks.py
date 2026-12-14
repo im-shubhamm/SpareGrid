@@ -1,3 +1,9 @@
+RESPONSE_HOLDS = frozenset({
+    "latency-jitter", "empty", "partial", "wrong-shape", "html-502", "html-504",
+    "truncated", "empty-object", "missing-field", "wrong-type",
+})
+
+
 """Check fault delivery from saved or live proxy observations."""
 
 
@@ -17,6 +23,14 @@ def audit_gate(result, markers, requests):
     if actual != result["arm"]:
         reasons.append(f"duration class {actual} != planned {result['arm']}")
     variant = result["variant"]
+    first_write = hit.get("response_write_at")
+    if variant in RESPONSE_HOLDS:
+        if first_write is None:
+            reasons.append("held response has no response-write timestamp")
+        elif first_write < max(heal["end"], start["start"] + start["planned_s"]):
+            reasons.append("response released before healing")
+    if variant == "lost-reply" and first_write is not None:
+        reasons.append("suppressed response reached the downstream write boundary")
     worker_partition = variant in ("held-pre-submit", "partition", "lost-reply")
     for event in requests:
         if (event["worker"] == hit["worker"] and event["request"] != hit["request"]
