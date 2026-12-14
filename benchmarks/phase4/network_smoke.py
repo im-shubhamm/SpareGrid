@@ -151,6 +151,10 @@ def rpc(port, path, token, body, timeout=max(8, LEASE + 6)):
         conn.close()
 
 
+class MissedGate(RuntimeError):
+    """The intended fault boundary was not exercised."""
+
+
 class Fault:
     def __init__(self, out, route, variant, duration, control):
         self.out = out
@@ -164,15 +168,37 @@ class Fault:
         self.window = None
         self.done = Event()
         self.blocked_until = 0
-        self.held_finish = None
+        self.worker_ids = {}
+        self.handoff = None
         self.upstream_job = None
         self.events = out / "proxy.jsonl"
         self.faults = out / "fault.jsonl"
 
-    def holds_finish(self, path, request):
-        identity = (request.get("id"), request.get("lease"), request.get("attempt"))
+    def partition_active(self):
         with self.lock:
-            return path == "/finish" and self.held_finish == identity and not self.done.is_set()
+            return (not self.control and self.variant in ("held-pre-submit", "partition")
+                    and self.window is not None and not self.done.is_set())
+
+    def wait_for_handoff(self, db, original):
+        def observed_handoff():
+            with closing(sqlite3.connect(db)) as connection:
+                row = connection.execute("SELECT worker, attempts, lease FROM jobs WHERE id=?",
+                                         (original["id"],)).fetchone()
+            if not row or row[0] == self.worker_ids[0] or row[1] <= original["attempt"]:
+                return None
+            for event in read_jsonl(self.events):
+                if (event["worker"] != 0 and self.worker_ids[event["worker"]] == row[0]
+                        and event["endpoint"] == "/claim" and event["upstream"] == 200
+                        and (event["task"], event["attempt"], event["lease"]) ==
+                            (original["id"], row[1], row[2])):
+                    return dict(worker_id=row[0], attempt=row[1], lease=row[2],
+                                task=original["id"], proxy_request=event["request"])
+            return None
+        try:
+            proof = wait_for(observed_handoff, 5)
+        except TimeoutError as error:
+            raise MissedGate("No higher attempt held by a distinct worker in both logs") from error
+        append(self.faults, event="handoff", **proof)
 
     def mark(self, path, request_id, job=None, *, request=None):
         with self.lock:
@@ -182,8 +208,6 @@ class Fault:
                 return False
             begin = time.monotonic()
             self.window = [begin, None]
-            if self.variant == "held-pre-submit" and not self.control:
-                self.held_finish = (job, request["lease"], request["attempt"])
             append(self.faults, event="start", endpoint=path, request=request_id,
                    variant=self.variant, control=self.control, start=begin,
                    planned_s=self.duration, task=job)
@@ -260,14 +284,15 @@ def make_proxy(fault, port, index, db):
             try:
                 if index and not fault.release_peers.wait(LEASE + 12):
                     raise TimeoutError("Peer gate never released")
-                if index == 0 and time.monotonic() < fault.blocked_until:
+                if index == 0 and (fault.partition_active() or time.monotonic() < fault.blocked_until):
+                    blocked_retry = True
                     return
                 if index==0 and fault.variant=="trickle" and not fault.armed.wait(10):
                     raise TimeoutError("Trickle was never armed")
                 pre = fault.variant in ("request-drop", "request-reset", "held-pre-submit", "trickle", "partition")
                 if index == 0 and pre and (path != "/claim" or fault.upstream_job is None):
                     hit = fault.mark(path, identity, request.get("id"), request=request)
-                    if not hit and fault.holds_finish(path, request):
+                    if not hit and fault.partition_active():
                         blocked_retry = True
                         return
                 if hit and not fault.control:
@@ -276,20 +301,18 @@ def make_proxy(fault, port, index, db):
                         time.sleep(fault.duration)
                         fault.finish()
                         return
-                    if fault.variant == "partition":
-                        fault.blocked_until = time.monotonic()+fault.duration
-                        time.sleep(fault.duration)
-                        fault.finish()
-                        return
-                    if fault.variant == "held-pre-submit":
+                    if fault.variant in ("partition", "held-pre-submit"):
                         time.sleep(fault.duration)
                         if fault.duration > LEASE:
-                            def reassigned():
-                                with closing(sqlite3.connect(db)) as conn:
-                                    row=conn.execute("SELECT attempts FROM jobs WHERE id=?",
-                                                     (request["id"],)).fetchone()
-                                return row and row[0]>request["attempt"]
-                            wait_for(reassigned,5)
+                            try:
+                                fault.wait_for_handoff(db, request)
+                            except MissedGate as error:
+                                fault.handoff = error
+                                fault.finish()
+                                return
+                        if fault.variant == "partition":
+                            fault.finish()
+                            return
                     if fault.variant == "trickle":
                         status, payload = stream_request(port, path, token, body, fault, db)
                     else:
@@ -416,7 +439,9 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
                 dict(code=code,name=f"worker-{index}")).encode())
             assert status == 201
             path = private/str(index)
-            path.write_text(json.dumps(dict(json.loads(payload),url=url)))
+            credentials = json.loads(payload)
+            fault.worker_ids[index] = credentials["id"]
+            path.write_text(json.dumps(dict(credentials,url=url)))
             path.chmod(0o600)
             delay = LEASE + 1.5 if route=="/renew" else 0
             if number == 5:
@@ -442,6 +467,8 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
             return True
         def done():
             alive()
+            if fault.handoff is not None:
+                raise fault.handoff
             if number in (5,7) and fault.window and not fault.done.is_set():
                 trace = read_jsonl(out/"worker-0.jsonl")
                 event = next((e for e in trace if e["event"] == (
@@ -552,7 +579,7 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
             return result
         except BaseException as error:
             append(out/"failure.jsonl", seed=seed, scenario=number, error=repr(error),
-                   missed_gate=fault.window is None, control=control)
+                   missed_gate=fault.window is None or isinstance(error, MissedGate), control=control)
             if not (out/"affected-prefix.jsonl").exists():
                 try:
                     history(False)

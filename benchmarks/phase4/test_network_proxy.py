@@ -39,15 +39,19 @@ class NetworkProxyTests(unittest.TestCase):
                 for retry in retries:
                     with self.assertRaises(RemoteDisconnected):
                         retry.result(timeout=5)
+                for route in ("/claim", "/renew"):
+                    with self.assertRaises(RemoteDisconnected):
+                        rpc(port, route, "token", body)
                 upstream.assert_not_called()
             finally:
                 release.set()
             self.assertEqual(original.result(timeout=5)[0], 200)
             self.assertTrue(fault.done.is_set())
             self.assertEqual(rpc(port, "/finish", "token", body)[0], 200)
-            self.assertEqual(upstream.call_count, 2)
+            self.assertEqual(rpc(port, "/claim", "token", b"{}")[0], 200)
+            self.assertEqual(upstream.call_count, 3)
             blocked = [event for event in read_jsonl(fault.events) if event["blocked_retry"]]
-            self.assertEqual(len(blocked), len(retries))
+            self.assertEqual(len(blocked), len(retries) + 2)
             self.assertTrue(all(event["upstream"] is None for event in blocked))
 
 
