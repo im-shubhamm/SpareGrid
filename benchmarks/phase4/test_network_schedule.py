@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from network_full import append, completed, schedule
+from network_full import append, completed, preflight, pilots, schedule
 from network_smoke import scenario
 
 
@@ -16,6 +16,19 @@ class ScheduleTests(unittest.TestCase):
                 self.assertIn(endpoint, ("/claim", "/renew", "/finish"))
                 self.assertTrue(variant)
         self.assertEqual(scenario(4, 5, expanded=True), ("/finish", "held-pre-submit"))
+
+    def test_preflight_preserves_arms_and_rejects_a_short_cell(self):
+        cases = list(schedule())
+        number, _, mode, _, seed = cases[0]
+        done = {(seed, mode, False), (seed, mode, True)}
+        pending, _, _, shortages = preflight(cases, done)
+        self.assertFalse(shortages)
+        self.assertNotIn(seed, {case[-1] for case, _ in pending})
+        self.assertTrue(preflight(cases[1:], set())[3])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            preflight([*cases, cases[0]], set())
+        sample = pilots(cases, pending, done)
+        self.assertNotIn(seed, {case[-1] for case, _ in sample})
 
     def test_stock_long_subset_and_checkpoint(self):
         stock = Counter(number for number, ordinal, _, lease, _ in schedule()
