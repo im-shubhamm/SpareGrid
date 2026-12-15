@@ -86,11 +86,18 @@ print(json.dumps(dict(tasks=len(tasks), seconds=last-first, tasks_per_second=len
 """
 
 
+def pillow_wheel():
+    candidates = sorted((LOCAL / "wheels").glob("pillow-11.3.0-cp39-cp39-*aarch64.whl"))
+    if len(candidates) != 1:
+        raise RuntimeError("Expected one pinned Pillow CPython 3.9 Arm64 wheel")
+    return candidates[0]
+
+
 def main():
+    wheel = pillow_wheel()
     out, hosts, ssh, call = provision_clients()
     coordinator = "coordinator"
     address = f"http://{hosts[0]['private']}:8080"
-    wheel, = (LOCAL / "wheels").glob("pillow-11.3.0-*-aarch64.whl")
     roles = [f"worker-{i}" for i in range(1,4)]
     for role in [coordinator, *roles]:
         ssh(role, "cat > sparegrid/pillow.whl && cd sparegrid && python3 -m zipfile -e pillow.whl vendor",
