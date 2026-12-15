@@ -71,8 +71,13 @@ def main():
     config = out / "ssh.config"
 
     def ssh(role, command, *, data=None):
-        return subprocess.run(["ssh", "-F", str(config), role, command], input=data,
-                              capture_output=True, check=True, timeout=45).stdout
+        result = subprocess.run(["ssh", "-F", str(config), role, command], input=data,
+                                capture_output=True, timeout=45)
+        if result.returncode:
+            diagnostic = result.stderr.decode(errors="replace")
+            (out / f"{role}-error.log").write_text(diagnostic)
+            raise RuntimeError(f"{role} command failed: {diagnostic.strip()}")
+        return result.stdout
 
     for role in ("coordinator", "worker-1", "worker-2", "worker-3"):
         for name in SOURCES:
