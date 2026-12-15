@@ -29,9 +29,9 @@ def aws(service, action, *args, dry_run=False):
     return json.loads(result.stdout or "null")
 
 
-def launch_request(subnet, group, public):
+def launch_request(subnet, group, public, instance_type):
     return dict(
-        ImageId="ami-00dc9f6490c6c379b", InstanceType="t4g.small", MinCount=1, MaxCount=1,
+        ImageId="ami-00dc9f6490c6c379b", InstanceType=instance_type, MinCount=1, MaxCount=1,
         KeyName="sparegrid-phase6-temporary", CreditSpecification={"CpuCredits": "standard"},
         MetadataOptions={"HttpTokens": "required"}, InstanceInitiatedShutdownBehavior="terminate",
         UserData=base64.b64encode(TIMER.encode()).decode(),
@@ -64,6 +64,7 @@ def cleanup():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--instance-type", choices=("t4g.small", "t4g.micro"), default="t4g.small")
     parser.add_argument("--single-zone", choices=("ap-south-1a", "ap-south-1b", "ap-south-1c"))
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -72,7 +73,7 @@ def main():
         raise SystemExit("AWS Free Plan must be active")
     groups = (LOCAL / "security-groups").read_text().splitlines()
     subnets = {r["zone"]: r["id"] for r in json.loads((LOCAL / "subnets.json").read_text())}
-    requests = [launch_request(subnets[args.single_zone or zone], group, public) for zone, group, public in (
+    requests = [launch_request(subnets[args.single_zone or zone], group, public, args.instance_type) for zone, group, public in (
         ("ap-south-1a", groups[0], True), ("ap-south-1a", groups[1], False),
         ("ap-south-1b", groups[1], False), ("ap-south-1b", groups[1], False),
     )]
