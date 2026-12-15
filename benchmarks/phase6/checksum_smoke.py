@@ -102,8 +102,16 @@ def main():
     if not 1 <= repetitions <= 20:
         raise ValueError("Set repetitions between one and twenty")
     results = []
-    stop_vm = os.environ.get("SPAREGRID_PHASE6_FAULT") == "vm-stop"
-    first_seed = 860201 if stop_vm else 860101
+    fault = os.environ.get("SPAREGRID_PHASE6_FAULT", "lease-expiry")
+    first_seed = {"lease-expiry": 860101, "vm-stop": 860201, "partition": 860301}[fault]
+    stop_vm = fault == "vm-stop"
+    partition = fault == "partition"
+    coordinator_ip = hosts[0]["private"]
+    block_rule = f"priority 18060 to {coordinator_ip}/32 ipproto tcp dport 8080 prohibit"
+    port_probe = (
+        "python3 -c 'import socket; "
+        f'socket.create_connection(("{coordinator_ip}", 8080), 3).close()' + "'"
+    )
     for seed in range(first_seed, first_seed + repetitions):
         print(f"seed={seed}",flush=True)
         data = random.Random(seed).randbytes(4096)
@@ -122,6 +130,11 @@ def main():
             response = aws("ec2", "stop-instances", "--instance-ids", hosts[1]["id"])
             stop_transition = response["StoppingInstances"][0]["CurrentState"]["Name"]
             assert stop_transition in ("stopping", "stopped")
+        elif partition:
+            ssh("worker-1", port_probe)
+            ssh("worker-1", "sudo ip rule add " + block_rule)
+            stop_at = time.monotonic()
+            ssh("worker-1", f"if {port_probe} 2>/dev/null; then exit 1; fi")
         end = marker + 35
         while time.monotonic() < end:
             next_job = call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
@@ -139,7 +152,7 @@ def main():
 
         assert next_job["id"] == old["id"] and next_job["attempt"] > old["attempt"]
         assert finish("worker-2", next_job) == 200
-        completion_observed = time.monotonic() - stop_at if stop_vm else None
+        completion_observed = time.monotonic() - stop_at if stop_at is not None else None
         assert finish("worker-2", next_job) == 200
         if stop_vm:
             aws("ec2", "wait", "instance-stopped", "--instance-ids", hosts[1]["id"])
@@ -155,6 +168,12 @@ def main():
                 if time.monotonic() >= deadline:
                     raise RuntimeError("Restarted worker did not expose its active expiry timer")
                 time.sleep(2)
+        healed_at = None
+        if partition:
+            ssh("worker-1", f"if {port_probe} 2>/dev/null; then exit 1; fi")
+            ssh("worker-1", "sudo ip rule del " + block_rule)
+            healed_at = time.monotonic()
+            ssh("worker-1", port_probe)
         assert finish("worker-1", old) == 409
         report = call("coordinator","owner",f"/batches/{batch}")
         assert sum(e["kind"] == "complete" for e in report["events"]) == 1
@@ -167,6 +186,10 @@ def main():
             row.update(fault="ec2-stop", stop_transition=stop_transition,
                        stop_request_to_reclaim_reply_s=reclaim_at-stop_at,
                        stop_request_to_completion_reply_s=completion_observed)
+        if partition:
+            row.update(fault="network-partition", partition_duration_s=healed_at-stop_at,
+                       isolation_to_reclaim_reply_s=reclaim_at-stop_at,
+                       isolation_to_completion_reply_s=completion_observed)
         results.append(row)
         with (out/"recovery.jsonl").open("a") as journal:
             journal.write(json.dumps(row)+"\n")
