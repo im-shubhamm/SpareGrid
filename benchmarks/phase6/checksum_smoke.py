@@ -97,47 +97,55 @@ def main():
         invite = call("coordinator","owner","/pair/create",{})["code"]
         call(f"worker-{number}","pair",body={"code":invite,"name":f"phase6-worker-{number}"})
 
-    seed = 860101
-    print(f"seed={seed}",flush=True)
-    data = random.Random(seed).randbytes(4096)
-    checksum = sha256(data).hexdigest()
-    batch = call("coordinator","owner","/batches",{"tasks":[
-        {"kind":"checksum","label":str(seed),"input":base64.b64encode(data).decode()}
-    ]})["id"]
-    old = call("worker-1","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
-    marker = time.monotonic()
-    assert old["lease_seconds"] == 20
-    assert call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"] is None
-    end = marker + 35
-    while time.monotonic() < end:
-        next_job = call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
-        if next_job:
-            break
-        time.sleep(.25)
-    else:
-        raise RuntimeError("Second worker did not obtain the expired job")
-    reclaim_observed = time.monotonic()-marker
+    repetitions = int(os.environ.get("SPAREGRID_PHASE6_REPETITIONS", "1"))
+    if not 1 <= repetitions <= 20:
+        raise ValueError("Set repetitions between one and twenty")
+    results = []
+    for seed in range(860101, 860101 + repetitions):
+        print(f"seed={seed}",flush=True)
+        data = random.Random(seed).randbytes(4096)
+        checksum = sha256(data).hexdigest()
+        batch = call("coordinator","owner","/batches",{"tasks":[
+            {"kind":"checksum","label":str(seed),"input":base64.b64encode(data).decode()}
+        ]})["id"]
+        old = call("worker-1","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
+        marker = time.monotonic()
+        assert old["lease_seconds"] == 20
+        assert call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"] is None
+        end = marker + 35
+        while time.monotonic() < end:
+            next_job = call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
+            if next_job:
+                break
+            time.sleep(.25)
+        else:
+            raise RuntimeError("Second worker did not obtain the expired job")
+        reclaim_observed = time.monotonic()-marker
 
-    def finish(role, job):
-        body = {key:job[key] for key in ("id","lease","attempt","protocol_version")}
-        return call(role,"worker","/finish",dict(body,result=checksum))["status"]
+        def finish(role, job):
+            body = {key:job[key] for key in ("id","lease","attempt","protocol_version")}
+            return call(role,"worker","/finish",dict(body,result=checksum))["status"]
 
-    assert next_job["id"] == old["id"] and next_job["attempt"] > old["attempt"]
-    assert finish("worker-2", next_job) == 200
-    assert finish("worker-2", next_job) == 200
-    assert finish("worker-1", old) == 409
-    report = call("coordinator","owner",f"/batches/{batch}")
-    assert sum(e["kind"] == "complete" for e in report["events"]) == 1
-    assert call("coordinator","owner",f"/jobs/{old['id']}")["result"] == checksum
+        assert next_job["id"] == old["id"] and next_job["attempt"] > old["attempt"]
+        assert finish("worker-2", next_job) == 200
+        assert finish("worker-2", next_job) == 200
+        assert finish("worker-1", old) == 409
+        report = call("coordinator","owner",f"/batches/{batch}")
+        assert sum(e["kind"] == "complete" for e in report["events"]) == 1
+        assert call("coordinator","owner",f"/jobs/{old['id']}")["result"] == checksum
+        row = dict(seed=seed, jobs=1, old_attempt=old["attempt"],
+                   new_attempt=next_job["attempt"], stale_status=409,
+                   terminal_events=1, lease_s=20,
+                   claim_reply_to_reclaim_reply_s=reclaim_observed, checksum=checksum)
+        results.append(row)
+        with (out/"recovery.jsonl").open("a") as journal:
+            journal.write(json.dumps(row)+"\n")
     history = call("coordinator","export")
     (out/"history.jsonl").write_text("".join(json.dumps(row)+"\n" for row in history))
     subprocess.run(["python3", "tools/check_history.py", "--require-terminal",
                     str(out/"history.jsonl")], cwd=ROOT, check=True)
-    (out/"checksum-smoke.json").write_text(json.dumps(dict(seed=seed, jobs=1,
-        old_attempt=old["attempt"], new_attempt=next_job["attempt"], stale_status=409,
-        terminal_events=1, lease_s=20, claim_reply_to_reclaim_reply_s=reclaim_observed,
-        checksum=checksum),indent=2)+"\n")
-    print("Cross-host checksum handoff and stale-result rejection verified",flush=True)
+    (out/"checksum-smoke.json").write_text(json.dumps(results, indent=2)+"\n")
+    print(f"Verified {len(results)} cross-host checksum handoffs",flush=True)
 
 
 if __name__ == "__main__":
