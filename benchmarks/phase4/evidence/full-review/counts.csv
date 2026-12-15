@@ -1,0 +1,177 @@
+scenario,endpoint,variant,lease_s,realized_duration,audit,pairs,missed_gates,seeds
+1,/claim,latency-jitter,4,long,concurrent,15,0,81101 81107 81113 81119 81125 81131 81137 81143 81149 81155 81161 81167 81173 81179 81185
+1,/claim,latency-jitter,4,long,serialized,4,0,83101 83107 83113 83119
+1,/claim,latency-jitter,4,short,concurrent,15,0,81100 81106 81112 81118 81124 81130 81136 81142 81148 81154 81160 81166 81172 81178 81184
+1,/claim,latency-jitter,4,short,serialized,4,0,83100 83106 83112 83118
+1,/claim,latency-jitter,20,long,concurrent,1,0,85101
+1,/claim,latency-jitter,20,short,concurrent,1,0,85100
+1,/finish,latency-jitter,4,long,concurrent,15,0,81105 81111 81117 81123 81129 81135 81141 81147 81153 81159 81165 81171 81177 81183 81189
+1,/finish,latency-jitter,4,long,serialized,3,0,83105 83111 83117
+1,/finish,latency-jitter,4,short,concurrent,15,0,81104 81110 81116 81122 81128 81134 81140 81146 81152 81158 81164 81170 81176 81182 81188
+1,/finish,latency-jitter,4,short,serialized,3,0,83104 83110 83116
+1,/renew,latency-jitter,4,long,concurrent,15,0,81103 81109 81115 81121 81127 81133 81139 81145 81151 81157 81163 81169 81175 81181 81187
+1,/renew,latency-jitter,4,long,serialized,3,0,83103 83109 83115
+1,/renew,latency-jitter,4,short,concurrent,15,0,81102 81108 81114 81120 81126 81132 81138 81144 81150 81156 81162 81168 81174 81180 81186
+1,/renew,latency-jitter,4,short,serialized,3,0,83102 83108 83114
+2,/claim,request-drop,4,long,concurrent,5,0,81201 81213 81225 81237 81249
+2,/claim,request-drop,4,long,serialized,2,0,83201 83213
+2,/claim,request-drop,4,short,concurrent,5,0,81200 81212 81224 81236 81248
+2,/claim,request-drop,4,short,serialized,2,0,83200 83212
+2,/claim,request-drop,20,long,concurrent,1,0,85201
+2,/claim,request-drop,20,short,concurrent,1,0,85200
+2,/claim,request-reset,4,long,concurrent,4,0,81207 81219 81231 81243
+2,/claim,request-reset,4,long,serialized,2,0,83207 83219
+2,/claim,request-reset,4,short,concurrent,4,0,81206 81218 81230 81242
+2,/claim,request-reset,4,short,serialized,2,0,83206 83218
+2,/finish,request-drop,4,long,concurrent,4,0,81205 81217 81229 81241
+2,/finish,request-drop,4,long,serialized,2,0,83205 83217
+2,/finish,request-drop,4,short,concurrent,4,0,81204 81216 81228 81240
+2,/finish,request-drop,4,short,serialized,2,0,83204 83216
+2,/finish,request-reset,4,long,concurrent,4,0,81211 81223 81235 81247
+2,/finish,request-reset,4,long,serialized,1,0,83211
+2,/finish,request-reset,4,short,concurrent,4,0,81210 81222 81234 81246
+2,/finish,request-reset,4,short,serialized,1,0,83210
+2,/renew,request-drop,4,long,concurrent,4,0,81203 81215 81227 81239
+2,/renew,request-drop,4,long,serialized,2,0,83203 83215
+2,/renew,request-drop,4,short,concurrent,4,0,81202 81214 81226 81238
+2,/renew,request-drop,4,short,serialized,2,0,83202 83214
+2,/renew,request-reset,4,long,concurrent,4,0,81209 81221 81233 81245
+2,/renew,request-reset,4,long,serialized,1,0,83209
+2,/renew,request-reset,4,short,concurrent,4,0,81208 81220 81232 81244
+2,/renew,request-reset,4,short,serialized,1,0,83208
+3,/claim,lost-reply,4,long,concurrent,15,0,81301 81307 81313 81319 81325 81331 81337 81343 81349 81355 81361 81367 81373 81379 81385
+3,/claim,lost-reply,4,long,serialized,4,0,83301 83307 83313 83319
+3,/claim,lost-reply,4,short,concurrent,15,0,81300 81306 81312 81318 81324 81330 81336 81342 81348 81354 81360 81366 81372 81378 81384
+3,/claim,lost-reply,4,short,serialized,4,0,83300 83306 83312 83318
+3,/claim,lost-reply,20,long,concurrent,4,0,85301 85307 85313 85319
+3,/claim,lost-reply,20,short,concurrent,1,0,85300
+3,/finish,lost-reply,4,long,concurrent,15,0,81305 81311 81317 81323 81329 81335 81341 81347 81353 81359 81365 81371 81377 81383 81389
+3,/finish,lost-reply,4,long,serialized,3,0,83305 83311 83317
+3,/finish,lost-reply,4,short,concurrent,15,0,81304 81310 81316 81322 81328 81334 81340 81346 81352 81358 81364 81370 81376 81382 81388
+3,/finish,lost-reply,4,short,serialized,3,0,83304 83310 83316
+3,/finish,lost-reply,20,long,concurrent,3,0,85305 85311 85317
+3,/renew,lost-reply,4,long,concurrent,15,0,81303 81309 81315 81321 81327 81333 81339 81345 81351 81357 81363 81369 81375 81381 81387
+3,/renew,lost-reply,4,long,serialized,3,0,83303 83309 83315
+3,/renew,lost-reply,4,short,concurrent,15,0,81302 81308 81314 81320 81326 81332 81338 81344 81350 81356 81362 81368 81374 81380 81386
+3,/renew,lost-reply,4,short,serialized,3,0,83302 83308 83314
+3,/renew,lost-reply,20,long,concurrent,3,0,85303 85309 85315
+4,/finish,held-pre-submit,4,long,concurrent,25,0,81401 81403 81405 81407 81409 81411 81413 81415 81417 81419 81421 81423 81425 81427 81429 81431 81433 81435 81437 81439 81441 81443 81445 81447 81449
+4,/finish,held-pre-submit,4,long,serialized,10,0,83401 83403 83405 83407 83409 83411 83413 83415 83417 83419
+4,/finish,held-pre-submit,4,short,concurrent,25,0,81400 81402 81404 81406 81408 81410 81412 81414 81416 81418 81420 81422 81424 81426 81428 81430 81432 81434 81436 81438 81440 81442 81444 81446 81448
+4,/finish,held-pre-submit,4,short,serialized,10,0,83400 83402 83404 83406 83408 83410 83412 83414 83416 83418
+4,/finish,held-pre-submit,20,long,concurrent,10,0,85401 85403 85405 85407 85409 85411 85413 85415 85417 85419
+4,/finish,held-pre-submit,20,short,concurrent,1,0,85400
+5,/claim,slow-compute,4,long,concurrent,25,0,81501 81503 81505 81507 81509 81511 81513 81515 81517 81519 81521 81523 81525 81527 81529 81531 81533 81535 81537 81539 81541 81543 81545 81547 81549
+5,/claim,slow-compute,4,long,serialized,10,0,83501 83503 83505 83507 83509 83511 83513 83515 83517 83519
+5,/claim,slow-compute,4,short,concurrent,25,0,81500 81502 81504 81506 81508 81510 81512 81514 81516 81518 81520 81522 81524 81526 81528 81530 81532 81534 81536 81538 81540 81542 81544 81546 81548
+5,/claim,slow-compute,4,short,serialized,10,0,83500 83502 83504 83506 83508 83510 83512 83514 83516 83518
+5,/claim,slow-compute,20,long,concurrent,1,0,85501
+5,/claim,slow-compute,20,short,concurrent,1,0,85500
+6,/renew,partition,4,long,concurrent,25,0,81601 81603 81605 81607 81609 81611 81613 81615 81617 81619 81621 81623 81625 81627 81629 81631 81633 81635 81637 81639 81641 81643 81645 81647 81649
+6,/renew,partition,4,long,serialized,10,0,83601 83603 83605 83607 83609 83611 83613 83615 83617 83619
+6,/renew,partition,4,short,concurrent,25,0,81600 81602 81604 81606 81608 81610 81612 81614 81616 81618 81620 81622 81624 81626 81628 81630 81632 81634 81636 81638 81640 81642 81644 81646 81648
+6,/renew,partition,4,short,serialized,10,0,83600 83602 83604 83606 83608 83610 83612 83614 83616 83618
+6,/renew,partition,20,long,concurrent,10,0,85601 85603 85605 85607 85609 85611 85613 85615 85617 85619
+6,/renew,partition,20,short,concurrent,1,0,85600
+7,/claim,wall-clock-skew,4,long,concurrent,25,0,81701 81703 81705 81707 81709 81711 81713 81715 81717 81719 81721 81723 81725 81727 81729 81731 81733 81735 81737 81739 81741 81743 81745 81747 81749
+7,/claim,wall-clock-skew,4,long,serialized,10,0,83701 83703 83705 83707 83709 83711 83713 83715 83717 83719
+7,/claim,wall-clock-skew,4,short,concurrent,25,0,81700 81702 81704 81706 81708 81710 81712 81714 81716 81718 81720 81722 81724 81726 81728 81730 81732 81734 81736 81738 81740 81742 81744 81746 81748
+7,/claim,wall-clock-skew,4,short,serialized,10,0,83700 83702 83704 83706 83708 83710 83712 83714 83716 83718
+7,/claim,wall-clock-skew,20,long,concurrent,1,0,85701
+7,/claim,wall-clock-skew,20,short,concurrent,1,0,85700
+8,/claim,duplicate-reordered,4,long,concurrent,9,0,81801 81807 81813 81819 81825 81831 81837 81843 81849
+8,/claim,duplicate-reordered,4,long,serialized,4,0,83801 83807 83813 83819
+8,/claim,duplicate-reordered,4,short,concurrent,9,0,81800 81806 81812 81818 81824 81830 81836 81842 81848
+8,/claim,duplicate-reordered,4,short,serialized,4,0,83800 83806 83812 83818
+8,/claim,duplicate-reordered,20,long,concurrent,1,0,85801
+8,/claim,duplicate-reordered,20,short,concurrent,1,0,85800
+8,/finish,duplicate-reordered,4,long,concurrent,8,0,81805 81811 81817 81823 81829 81835 81841 81847
+8,/finish,duplicate-reordered,4,long,serialized,3,0,83805 83811 83817
+8,/finish,duplicate-reordered,4,short,concurrent,8,0,81804 81810 81816 81822 81828 81834 81840 81846
+8,/finish,duplicate-reordered,4,short,serialized,3,0,83804 83810 83816
+8,/renew,duplicate-reordered,4,long,concurrent,8,0,81803 81809 81815 81821 81827 81833 81839 81845
+8,/renew,duplicate-reordered,4,long,serialized,3,0,83803 83809 83815
+8,/renew,duplicate-reordered,4,short,concurrent,8,0,81802 81808 81814 81820 81826 81832 81838 81844
+8,/renew,duplicate-reordered,4,short,serialized,3,0,83802 83808 83814
+9,/claim,empty,4,long,concurrent,1,0,81919
+9,/claim,empty,4,short,concurrent,1,0,81918
+9,/claim,empty-object,4,long,concurrent,1,0,81931
+9,/claim,empty-object,4,long,serialized,1,0,83917
+9,/claim,empty-object,4,short,concurrent,1,0,81930
+9,/claim,empty-object,4,short,serialized,1,0,83906
+9,/claim,html-502,4,long,concurrent,1,0,81907
+9,/claim,html-502,4,short,concurrent,1,0,81906
+9,/claim,html-502,4,short,serialized,1,0,83912
+9,/claim,html-504,4,long,concurrent,1,0,81913
+9,/claim,html-504,4,short,concurrent,1,0,81912
+9,/claim,missing-field,4,long,concurrent,1,0,81943
+9,/claim,missing-field,4,short,concurrent,1,0,81942
+9,/claim,partial,4,long,concurrent,1,0,81901
+9,/claim,partial,4,long,serialized,1,0,83911
+9,/claim,partial,4,short,concurrent,1,0,81900
+9,/claim,partial,4,short,serialized,1,0,83900
+9,/claim,partial,20,long,concurrent,1,0,85901
+9,/claim,partial,20,short,concurrent,1,0,85900
+9,/claim,truncated,4,long,concurrent,1,0,81925
+9,/claim,truncated,4,long,serialized,1,0,83905
+9,/claim,truncated,4,short,concurrent,1,0,81924
+9,/claim,wrong-shape,4,long,concurrent,1,0,81937
+9,/claim,wrong-shape,4,short,concurrent,1,0,81936
+9,/claim,wrong-shape,4,short,serialized,1,0,83918
+9,/claim,wrong-type,4,long,concurrent,1,0,81949
+9,/claim,wrong-type,4,short,concurrent,1,0,81948
+9,/finish,empty,4,long,concurrent,1,0,81923
+9,/finish,empty,4,short,concurrent,1,0,81922
+9,/finish,empty-object,4,long,concurrent,1,0,81935
+9,/finish,empty-object,4,long,serialized,1,0,83907
+9,/finish,empty-object,4,short,concurrent,1,0,81934
+9,/finish,html-502,4,long,concurrent,1,0,81911
+9,/finish,html-502,4,long,serialized,1,0,83913
+9,/finish,html-502,4,short,concurrent,1,0,81910
+9,/finish,html-502,4,short,serialized,1,0,83902
+9,/finish,html-504,4,long,concurrent,1,0,81917
+9,/finish,html-504,4,short,concurrent,1,0,81916
+9,/finish,html-504,4,short,serialized,1,0,83914
+9,/finish,missing-field,4,long,concurrent,1,0,81947
+9,/finish,missing-field,4,short,concurrent,1,0,81946
+9,/finish,partial,4,long,concurrent,1,0,81905
+9,/finish,partial,4,long,serialized,1,0,83901
+9,/finish,partial,4,short,concurrent,1,0,81904
+9,/finish,truncated,4,long,concurrent,1,0,81929
+9,/finish,truncated,4,short,concurrent,1,0,81928
+9,/finish,wrong-shape,4,long,concurrent,1,0,81941
+9,/finish,wrong-shape,4,long,serialized,1,0,83919
+9,/finish,wrong-shape,4,short,concurrent,1,0,81940
+9,/finish,wrong-shape,4,short,serialized,1,0,83908
+9,/finish,wrong-type,4,long,concurrent,1,0,81953
+9,/finish,wrong-type,4,short,concurrent,1,0,81952
+9,/renew,empty,4,long,concurrent,1,0,81921
+9,/renew,empty,4,long,serialized,1,0,83915
+9,/renew,empty,4,short,concurrent,1,0,81920
+9,/renew,empty,4,short,serialized,1,0,83904
+9,/renew,empty-object,4,long,concurrent,1,0,81933
+9,/renew,empty-object,4,short,concurrent,1,0,81932
+9,/renew,html-502,4,long,concurrent,1,0,81909
+9,/renew,html-502,4,short,concurrent,1,0,81908
+9,/renew,html-504,4,long,concurrent,1,0,81915
+9,/renew,html-504,4,long,serialized,1,0,83903
+9,/renew,html-504,4,short,concurrent,1,0,81914
+9,/renew,missing-field,4,long,concurrent,1,0,81945
+9,/renew,missing-field,4,long,serialized,1,0,83909
+9,/renew,missing-field,4,short,concurrent,1,0,81944
+9,/renew,partial,4,long,concurrent,1,0,81903
+9,/renew,partial,4,short,concurrent,1,0,81902
+9,/renew,truncated,4,long,concurrent,1,0,81927
+9,/renew,truncated,4,short,concurrent,1,0,81926
+9,/renew,truncated,4,short,serialized,1,0,83916
+9,/renew,wrong-shape,4,long,concurrent,1,0,81939
+9,/renew,wrong-shape,4,short,concurrent,1,0,81938
+9,/renew,wrong-type,4,long,concurrent,1,0,81951
+9,/renew,wrong-type,4,short,concurrent,1,0,81950
+9,/renew,wrong-type,4,short,serialized,1,0,83910
+10,/claim,trickle,4,long,concurrent,25,0,82001 82003 82005 82007 82009 82011 82013 82015 82017 82019 82021 82023 82025 82027 82029 82031 82033 82035 82037 82039 82041 82043 82045 82047 82049
+10,/claim,trickle,4,long,serialized,10,0,84001 84003 84005 84007 84009 84011 84013 84015 84017 84019
+10,/claim,trickle,4,short,concurrent,25,0,82000 82002 82004 82006 82008 82010 82012 82014 82016 82018 82020 82022 82024 82026 82028 82030 82032 82034 82036 82038 82040 82042 82044 82046 82048
+10,/claim,trickle,4,short,serialized,10,0,84000 84002 84004 84006 84008 84010 84012 84014 84016 84018
+10,/claim,trickle,20,long,concurrent,1,0,86001
+10,/claim,trickle,20,short,concurrent,1,0,86000
