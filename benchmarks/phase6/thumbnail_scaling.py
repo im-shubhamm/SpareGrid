@@ -1,5 +1,6 @@
 """Measure queue drain on one to three private EC2 worker VMs."""
 import json
+import os
 from pathlib import Path
 import random
 import shlex
