@@ -8,6 +8,7 @@ import random
 import subprocess
 import time
 
+from hosts import aws
 from smoke_hosts import main as verify_hosts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,7 +102,9 @@ def main():
     if not 1 <= repetitions <= 20:
         raise ValueError("Set repetitions between one and twenty")
     results = []
-    for seed in range(860101, 860101 + repetitions):
+    stop_vm = os.environ.get("SPAREGRID_PHASE6_FAULT") == "vm-stop"
+    first_seed = 860201 if stop_vm else 860101
+    for seed in range(first_seed, first_seed + repetitions):
         print(f"seed={seed}",flush=True)
         data = random.Random(seed).randbytes(4096)
         checksum = sha256(data).hexdigest()
@@ -112,6 +115,13 @@ def main():
         marker = time.monotonic()
         assert old["lease_seconds"] == 20
         assert call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"] is None
+        stop_at = None
+        stop_transition = None
+        if stop_vm:
+            stop_at = time.monotonic()
+            response = aws("ec2", "stop-instances", "--instance-ids", hosts[1]["id"])
+            stop_transition = response["StoppingInstances"][0]["CurrentState"]["Name"]
+            assert stop_transition in ("stopping", "stopped")
         end = marker + 35
         while time.monotonic() < end:
             next_job = call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
@@ -120,7 +130,8 @@ def main():
             time.sleep(.25)
         else:
             raise RuntimeError("Second worker did not obtain the expired job")
-        reclaim_observed = time.monotonic()-marker
+        reclaim_at = time.monotonic()
+        reclaim_observed = reclaim_at-marker
 
         def finish(role, job):
             body = {key:job[key] for key in ("id","lease","attempt","protocol_version")}
@@ -128,7 +139,22 @@ def main():
 
         assert next_job["id"] == old["id"] and next_job["attempt"] > old["attempt"]
         assert finish("worker-2", next_job) == 200
+        completion_observed = time.monotonic() - stop_at if stop_vm else None
         assert finish("worker-2", next_job) == 200
+        if stop_vm:
+            aws("ec2", "wait", "instance-stopped", "--instance-ids", hosts[1]["id"])
+            aws("ec2", "start-instances", "--instance-ids", hosts[1]["id"])
+            aws("ec2", "wait", "instance-running", "--instance-ids", hosts[1]["id"])
+            deadline = time.monotonic() + 120
+            while True:
+                probe = subprocess.run(["ssh", "-F", str(config), "worker-1",
+                                        "systemctl is-active sparegrid-expiry.timer"],
+                                       capture_output=True, check=False, timeout=10)
+                if probe.returncode == 0:
+                    break
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Restarted worker did not expose its active expiry timer")
+                time.sleep(2)
         assert finish("worker-1", old) == 409
         report = call("coordinator","owner",f"/batches/{batch}")
         assert sum(e["kind"] == "complete" for e in report["events"]) == 1
@@ -137,6 +163,10 @@ def main():
                    new_attempt=next_job["attempt"], stale_status=409,
                    terminal_events=1, lease_s=20,
                    claim_reply_to_reclaim_reply_s=reclaim_observed, checksum=checksum)
+        if stop_vm:
+            row.update(fault="ec2-stop", stop_transition=stop_transition,
+                       stop_request_to_reclaim_reply_s=reclaim_at-stop_at,
+                       stop_request_to_completion_reply_s=completion_observed)
         results.append(row)
         with (out/"recovery.jsonl").open("a") as journal:
             journal.write(json.dumps(row)+"\n")

@@ -12,7 +12,22 @@ LOCAL = ROOT / ".sparegrid-local" / "phase6"
 RUN = "phase6-mumbai-v1"
 TIMER = """#!/bin/bash
 set -eu
-systemd-run --unit=sparegrid-expiry --on-active=90m /usr/sbin/poweroff
+deadline=$(date -u -d '+90 minutes' '+%Y-%m-%d %H:%M:%S UTC')
+cat > /etc/systemd/system/sparegrid-expiry.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/poweroff
+UNIT
+cat > /etc/systemd/system/sparegrid-expiry.timer <<UNIT
+[Timer]
+OnCalendar=$deadline
+Persistent=true
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now sparegrid-expiry.timer
 """
 
 
