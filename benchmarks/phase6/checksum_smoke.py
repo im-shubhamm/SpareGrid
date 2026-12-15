@@ -65,16 +65,16 @@ print(json.dumps(result))
 """
 
 
-def main():
+def provision_clients():
     verify_hosts()
     path = Path(os.environ["SPAREGRID_PHASE6_HOSTS"])
     hosts = json.loads(path.read_text())
     out = path.parent
     config = out / "ssh.config"
 
-    def ssh(role, command, *, data=None):
+    def ssh(role, command, *, data=None, timeout=45):
         result = subprocess.run(["ssh", "-F", str(config), role, command], input=data,
-                                capture_output=True, timeout=45)
+                                capture_output=True, timeout=timeout)
         if result.returncode:
             diagnostic = result.stderr.decode(errors="replace")
             (out / f"{role}-error.log").write_text(diagnostic)
@@ -98,6 +98,12 @@ def main():
         invite = call("coordinator","owner","/pair/create",{})["code"]
         call(f"worker-{number}","pair",body={"code":invite,"name":f"phase6-worker-{number}"})
 
+    return out, hosts, ssh, call
+
+
+def main():
+    out, hosts, ssh, call = provision_clients()
+    config = out / "ssh.config"
     repetitions = int(os.environ.get("SPAREGRID_PHASE6_REPETITIONS", "1"))
     if not 1 <= repetitions <= 20:
         raise ValueError("Set repetitions between one and twenty")
