@@ -109,7 +109,12 @@ def main():
         raise ValueError("Set repetitions between one and twenty")
     results = []
     fault = os.environ.get("SPAREGRID_PHASE6_FAULT", "lease-expiry")
-    first_seed = {"lease-expiry": 860101, "vm-stop": 860201, "partition": 860301}[fault]
+    controls = fault == "matched-controls"
+    if controls:
+        seeds = [*range(860201, 860204), *range(860301, 860304)]
+    else:
+        first_seed = {"lease-expiry": 860101, "vm-stop": 860201, "partition": 860301}[fault]
+        seeds = range(first_seed, first_seed + repetitions)
     stop_vm = fault == "vm-stop"
     partition = fault == "partition"
     coordinator_ip = hosts[0]["private"]
@@ -118,7 +123,7 @@ def main():
         "python3 -c 'import socket; "
         f'socket.create_connection(("{coordinator_ip}", 8080), 3).close()' + "'"
     )
-    for seed in range(first_seed, first_seed + repetitions):
+    for seed in seeds:
         print(f"seed={seed}",flush=True)
         data = random.Random(seed).randbytes(4096)
         checksum = sha256(data).hexdigest()
@@ -128,6 +133,22 @@ def main():
         old = call("worker-1","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
         marker = time.monotonic()
         assert old["lease_seconds"] == 20
+        if controls:
+            body = {key:old[key] for key in ("id","lease","attempt","protocol_version")}
+            completion = dict(body, result=checksum)
+            assert call("worker-1","worker","/finish",completion)["status"] == 200
+            completed = time.monotonic() - marker
+            assert call("worker-1","worker","/finish",completion)["status"] == 200
+            report = call("coordinator","owner",f"/batches/{batch}")
+            assert sum(e["kind"] == "complete" for e in report["events"]) == 1
+            result = call("coordinator","owner",f"/jobs/{old['id']}")
+            assert result["result"] == checksum and result["attempts"] == 1
+            row = dict(seed=seed, jobs=1, terminal_events=1, lease_s=20, checksum=checksum,
+                       fault="uninterrupted-control", claim_reply_to_completion_reply_s=completed)
+            results.append(row)
+            with (out/"recovery.jsonl").open("a") as journal:
+                journal.write(json.dumps(row) + "\n")
+            continue
         assert call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"] is None
         stop_at = None
         stop_transition = None
@@ -204,7 +225,7 @@ def main():
     subprocess.run(["python3", "tools/check_history.py", "--require-terminal",
                     str(out/"history.jsonl")], cwd=ROOT, check=True)
     (out/"checksum-smoke.json").write_text(json.dumps(results, indent=2)+"\n")
-    print(f"Verified {len(results)} cross-host checksum handoffs",flush=True)
+    print(f"Verified {len(results)} EC2 checksum trials ({fault})",flush=True)
 
 
 if __name__ == "__main__":
