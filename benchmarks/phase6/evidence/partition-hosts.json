@@ -1,0 +1,98 @@
+[
+  {
+    "role": "coordinator",
+    "zone": "ap-south-1c",
+    "details": [
+      "active",
+      "Linux 6.18.65-133.195.amzn2023.aarch64 aarch64",
+      "2",
+      "MemTotal:         931880 kB",
+      "Python 3.9.25",
+      "Reference ID    : A9FEA97B (169.254.169.123)",
+      "Stratum         : 4",
+      "Ref time (UTC)  : Tue Dec 15 14:17:03 2026",
+      "System time     : 0.000000134 seconds fast of NTP time",
+      "Last offset     : -0.000008209 seconds",
+      "RMS offset      : 0.000008209 seconds",
+      "Frequency       : 0.857 ppm slow",
+      "Residual freq   : -0.000 ppm",
+      "Skew            : 119.854 ppm",
+      "Root delay      : 0.000387406 seconds",
+      "Root dispersion : 0.000968886 seconds",
+      "Update interval : 2.0 seconds",
+      "Leap status     : Normal"
+    ]
+  },
+  {
+    "role": "worker-1",
+    "zone": "ap-south-1c",
+    "details": [
+      "active",
+      "Linux 6.18.65-133.195.amzn2023.aarch64 aarch64",
+      "2",
+      "MemTotal:         931880 kB",
+      "Python 3.9.25",
+      "Reference ID    : A9FEA97B (169.254.169.123)",
+      "Stratum         : 4",
+      "Ref time (UTC)  : Tue Dec 15 14:17:05 2026",
+      "System time     : 0.000001112 seconds fast of NTP time",
+      "Last offset     : +0.000037138 seconds",
+      "RMS offset      : 0.000037138 seconds",
+      "Frequency       : 18.383 ppm fast",
+      "Residual freq   : +0.000 ppm",
+      "Skew            : 65.634 ppm",
+      "Root delay      : 0.000420334 seconds",
+      "Root dispersion : 0.000523794 seconds",
+      "Update interval : 2.0 seconds",
+      "Leap status     : Normal"
+    ]
+  },
+  {
+    "role": "worker-2",
+    "zone": "ap-south-1c",
+    "details": [
+      "active",
+      "Linux 6.18.65-133.195.amzn2023.aarch64 aarch64",
+      "2",
+      "MemTotal:         931880 kB",
+      "Python 3.9.25",
+      "Reference ID    : A9FEA97B (169.254.169.123)",
+      "Stratum         : 4",
+      "Ref time (UTC)  : Tue Dec 15 14:17:07 2026",
+      "System time     : 0.000000026 seconds slow of NTP time",
+      "Last offset     : +0.000050210 seconds",
+      "RMS offset      : 0.000050210 seconds",
+      "Frequency       : 22.218 ppm fast",
+      "Residual freq   : +0.000 ppm",
+      "Skew            : 131.401 ppm",
+      "Root delay      : 0.000400153 seconds",
+      "Root dispersion : 0.000973800 seconds",
+      "Update interval : 2.0 seconds",
+      "Leap status     : Normal"
+    ]
+  },
+  {
+    "role": "worker-3",
+    "zone": "ap-south-1c",
+    "details": [
+      "active",
+      "Linux 6.18.65-133.195.amzn2023.aarch64 aarch64",
+      "2",
+      "MemTotal:         931880 kB",
+      "Python 3.9.25",
+      "Reference ID    : A9FEA97B (169.254.169.123)",
+      "Stratum         : 4",
+      "Ref time (UTC)  : Tue Dec 15 14:17:09 2026",
+      "System time     : 0.000003729 seconds slow of NTP time",
+      "Last offset     : +0.000104807 seconds",
+      "RMS offset      : 0.000104807 seconds",
+      "Frequency       : 11.106 ppm slow",
+      "Residual freq   : -0.000 ppm",
+      "Skew            : 982.905 ppm",
+      "Root delay      : 0.000541747 seconds",
+      "Root dispersion : 0.006656573 seconds",
+      "Update interval : 2.0 seconds",
+      "Leap status     : Normal"
+    ]
+  }
+]
