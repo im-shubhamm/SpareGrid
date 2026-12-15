@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UseMumbaiDefaultVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:vpc/vpc-05541395cc5f4e572"
+    },
+    {
+      "Sid": "CreateTaggedBenchmarkGroups",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:security-group/*",
+      "Condition": {"StringEquals": {"aws:RequestTag/SpareGridBootstrap": "phase6"}}
+    },
+    {
+      "Sid": "ImportBenchmarkPublicKey",
+      "Effect": "Allow",
+      "Action": "ec2:ImportKeyPair",
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:key-pair/sparegrid-phase6-temporary"
+    },
+    {
+      "Sid": "TagGroupsOnlyOnCreation",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:security-group/*",
+      "Condition": {"StringEquals": {"ec2:CreateAction": "CreateSecurityGroup", "aws:RequestTag/SpareGridBootstrap": "phase6"}}
+    },
+    {
+      "Sid": "ConfigureAndRemoveBenchmarkGroups",
+      "Effect": "Allow",
+      "Action": ["ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress", "ec2:DeleteSecurityGroup"],
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:security-group/*",
+      "Condition": {"StringEquals": {"ec2:ResourceTag/SpareGridBootstrap": "phase6"}}
+    },
+    {
+      "Sid": "RemoveBenchmarkKey",
+      "Effect": "Allow",
+      "Action": "ec2:DeleteKeyPair",
+      "Resource": "arn:aws:ec2:ap-south-1:909335176591:key-pair/sparegrid-phase6-temporary"
+    },
+    {
+      "Sid": "VerifyBootstrap",
+      "Effect": "Allow",
+      "Action": ["ec2:DescribeSecurityGroups", "ec2:DescribeKeyPairs"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-south-1"}}
+    }
+  ]
+}
