@@ -64,6 +64,7 @@ def cleanup():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--single-zone", choices=("ap-south-1a", "ap-south-1b"))
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     plan = aws("freetier", "get-account-plan-state", "--region", "us-east-1")
@@ -71,7 +72,7 @@ def main():
         raise SystemExit("AWS Free Plan must be active")
     groups = (LOCAL / "security-groups").read_text().splitlines()
     subnets = {r["zone"]: r["id"] for r in json.loads((LOCAL / "subnets.json").read_text())}
-    requests = [launch_request(subnets[zone], group, public) for zone, group, public in (
+    requests = [launch_request(subnets[args.single_zone or zone], group, public) for zone, group, public in (
         ("ap-south-1a", groups[0], True), ("ap-south-1a", groups[1], False),
         ("ap-south-1b", groups[1], False), ("ap-south-1b", groups[1], False),
     )]
