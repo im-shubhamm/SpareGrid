@@ -64,7 +64,7 @@ def cleanup():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--single-zone", choices=("ap-south-1a", "ap-south-1b"))
+    parser.add_argument("--single-zone", choices=("ap-south-1a", "ap-south-1b", "ap-south-1c"))
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     plan = aws("freetier", "get-account-plan-state", "--region", "us-east-1")
