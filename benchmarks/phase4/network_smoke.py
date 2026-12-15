@@ -402,6 +402,13 @@ def make_proxy(fault, port, index, db):
     return ThreadingHTTPServer(("127.0.0.1", 0), Forward)
 
 
+def check_trickle(mode, decisions, begin, heal):
+    # Serialized audit intentionally holds its observer lock while reading the body.
+    if mode == "concurrent":
+        assert any(event["worker"] and event["endpoint"] == "/finish" and event["status"] == 200
+                   and begin <= event["at"] <= heal for event in decisions), "No peer finish during trickle"
+
+
 def one(out, seed, number, ordinal, mode, control, *, expanded=False):
     out.mkdir()
     rng = random.Random(seed)
@@ -572,8 +579,7 @@ def one(out, seed, number, ordinal, mode, control, *, expanded=False):
                                and e["task"]==original["task"] and e["attempt"]==original["attempt"]
                                for e in clients[0])
             if not control and number == 10:
-                assert any(e["worker"] and e["endpoint"]=="/finish" and e["status"]==200
-                           and begin_fault<=e["at"]<=heal for e in decisions), "No peer finish during trickle"
+                check_trickle(mode, decisions, begin_fault, heal)
             confirmed = next((e["deadline"]-begin_fault for e in reversed(clients[0])
                               if "deadline" in e and e["task"]==marker["task"]
                               and e["at"] <= begin_fault), LEASE)

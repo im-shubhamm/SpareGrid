@@ -9,11 +9,18 @@ from threading import Event
 import unittest
 from unittest.mock import patch
 
-from network_smoke import Fault, make_proxy, read_jsonl, rpc
+from network_smoke import Fault, check_trickle, make_proxy, read_jsonl, rpc
 from reply_matrix import start
 
 
 class NetworkProxyTests(unittest.TestCase):
+    def test_peer_progress_assertion_matches_audit_mode(self):
+        delayed = [dict(worker=1, endpoint="/finish", status=200, at=2)]
+        check_trickle("serialized", delayed, 0, 1)
+        with self.assertRaisesRegex(AssertionError, "No peer finish"):
+            check_trickle("concurrent", delayed, 0, 1)
+        check_trickle("concurrent", [dict(delayed[0], at=.5)], 0, 1)
+
     def test_held_finish_blocks_all_retries_until_healed(self):
         holding = Event()
         release = Event()
