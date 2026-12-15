@@ -17,6 +17,7 @@ REMOTE = """import json, os, secrets, subprocess, sys, time
 from pathlib import Path
 import compute_api as api
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 command = json.load(sys.stdin)
 os.environ["SPAREGRID_URL"] = command["url"]
 token_file = Path("owner.token")
@@ -25,7 +26,7 @@ if command["op"] == "start":
     token = secrets.token_urlsafe(32)
     token_file.write_text(token)
     env = dict(os.environ, SPAREGRID_OWNER_TOKEN=token, SPAREGRID_TRANSACTION_HISTORY="1",
-               SPAREGRID_DB="queue.db", PORT="8080")
+               SPAREGRID_DB="queue.db", PORT="8080", BIND=urlsplit(command["url"]).hostname)
     with open("coordinator.log", "w") as log:
         process = subprocess.Popen([sys.executable, "compute_api.py", "serve"],
                       env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
@@ -85,10 +86,9 @@ def main():
         ssh(role, "cat > sparegrid/probe.py", data=REMOTE.encode())
 
     private = f"http://{hosts[0]['private']}:8080"
-    local = "http://127.0.0.1:8080"
 
     def call(role, op, endpoint=None, body=None):
-        data = json.dumps(dict(op=op, url=local if role=="coordinator" else private,
+        data = json.dumps(dict(op=op, url=private,
                                path=endpoint, body=body)).encode()
         return json.loads(ssh(role, "cd sparegrid && python3 probe.py", data=data))
 
