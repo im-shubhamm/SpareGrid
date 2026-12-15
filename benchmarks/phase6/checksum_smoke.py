@@ -1,0 +1,139 @@
+"""Exercise a seeded lease handoff over private EC2 worker connections."""
+import base64
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import time
+
+from smoke_hosts import main as verify_hosts
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCES = ("compute_api.py", "compute_queue.py", "compute_workloads.py", "protocol.py",
+           "transaction_history.py")
+REMOTE = """import json, os, secrets, subprocess, sys, time
+from pathlib import Path
+import compute_api as api
+from urllib.error import HTTPError
+command = json.load(sys.stdin)
+os.environ["SPAREGRID_URL"] = command["url"]
+token_file = Path("owner.token")
+if command["op"] == "start":
+    os.umask(0o077)
+    token = secrets.token_urlsafe(32)
+    token_file.write_text(token)
+    env = dict(os.environ, SPAREGRID_OWNER_TOKEN=token, SPAREGRID_TRANSACTION_HISTORY="1",
+               SPAREGRID_DB="queue.db", PORT="8080")
+    with open("coordinator.log", "w") as log:
+        process = subprocess.Popen([sys.executable, "compute_api.py", "serve"],
+                      env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                      start_new_session=True)
+    for _ in range(100):
+        try:
+            api.request("/pool", credentials={"token":token, "url":command["url"]})
+            break
+        except OSError:
+            if process.poll() is not None:
+                raise RuntimeError("Coordinator exited")
+            time.sleep(.1)
+    else:
+        raise RuntimeError("Coordinator failed readiness probe")
+    result = {"ready":True}
+elif command["op"] == "owner":
+    result = api.request(command["path"], command.get("body"),
+                         credentials={"token":token_file.read_text(), "url":command["url"]})
+elif command["op"] == "pair":
+    result = api.request("/pair/redeem", command["body"], anonymous=True)
+    os.umask(0o077)
+    Path("worker.json").write_text(json.dumps(dict(result,url=command["url"])))
+    result = {"worker":result["id"]}
+elif command["op"] == "export":
+    from transaction_history import export
+    result = export(Path("queue.db"), Path("history.jsonl"))
+else:
+    credentials = json.loads(Path("worker.json").read_text())
+    try:
+        reply = api.request(command["path"], command["body"], credentials=credentials)
+        result = {"status":200,"reply":reply}
+    except HTTPError as error:
+        result = {"status":error.code}
+print(json.dumps(result))
+"""
+
+
+def main():
+    verify_hosts()
+    path = Path(os.environ["SPAREGRID_PHASE6_HOSTS"])
+    hosts = json.loads(path.read_text())
+    out = path.parent
+    config = out / "ssh.config"
+
+    def ssh(role, command, *, data=None):
+        return subprocess.run(["ssh", "-F", str(config), role, command], input=data,
+                              capture_output=True, check=True, timeout=45).stdout
+
+    for role in ("coordinator", "worker-1", "worker-2", "worker-3"):
+        for name in SOURCES:
+            ssh(role, f"mkdir -p sparegrid && cat > sparegrid/{name}", data=(ROOT / name).read_bytes())
+        ssh(role, "cat > sparegrid/probe.py", data=REMOTE.encode())
+
+    private = f"http://{hosts[0]['private']}:8080"
+    local = "http://127.0.0.1:8080"
+
+    def call(role, op, endpoint=None, body=None):
+        data = json.dumps(dict(op=op, url=local if role=="coordinator" else private,
+                               path=endpoint, body=body)).encode()
+        return json.loads(ssh(role, "cd sparegrid && python3 probe.py", data=data))
+
+    call("coordinator", "start")
+    for number in range(1,4):
+        invite = call("coordinator","owner","/pair/create",{})["code"]
+        call(f"worker-{number}","pair",body={"code":invite,"name":f"phase6-worker-{number}"})
+
+    seed = 860101
+    print(f"seed={seed}",flush=True)
+    data = random.Random(seed).randbytes(4096)
+    checksum = sha256(data).hexdigest()
+    batch = call("coordinator","owner","/batches",{"tasks":[
+        {"kind":"checksum","label":str(seed),"input":base64.b64encode(data).decode()}
+    ]})["id"]
+    old = call("worker-1","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
+    marker = time.monotonic()
+    assert old["lease_seconds"] == 20
+    assert call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"] is None
+    end = marker + 35
+    while time.monotonic() < end:
+        next_job = call("worker-2","worker","/claim",{"kinds":["checksum"]})["reply"]["job"]
+        if next_job:
+            break
+        time.sleep(.25)
+    else:
+        raise RuntimeError("Second worker did not obtain the expired job")
+    reclaim_observed = time.monotonic()-marker
+
+    def finish(role, job):
+        body = {key:job[key] for key in ("id","lease","attempt","protocol_version")}
+        return call(role,"worker","/finish",dict(body,result=checksum))["status"]
+
+    assert next_job["id"] == old["id"] and next_job["attempt"] > old["attempt"]
+    assert finish("worker-2", next_job) == 200
+    assert finish("worker-2", next_job) == 200
+    assert finish("worker-1", old) == 409
+    report = call("coordinator","owner",f"/batches/{batch}")
+    assert sum(e["kind"] == "complete" for e in report["events"]) == 1
+    assert call("coordinator","owner",f"/jobs/{old['id']}")["result"] == checksum
+    history = call("coordinator","export")
+    (out/"history.jsonl").write_text("".join(json.dumps(row)+"\n" for row in history))
+    subprocess.run(["python3", "tools/check_history.py", "--require-terminal",
+                    str(out/"history.jsonl")], cwd=ROOT, check=True)
+    (out/"checksum-smoke.json").write_text(json.dumps(dict(seed=seed, jobs=1,
+        old_attempt=old["attempt"], new_attempt=next_job["attempt"], stale_status=409,
+        terminal_events=1, lease_s=20, claim_reply_to_reclaim_reply_s=reclaim_observed,
+        checksum=checksum),indent=2)+"\n")
+    print("Cross-host checksum handoff and stale-result rejection verified",flush=True)
+
+
+if __name__ == "__main__":
+    main()
