@@ -121,20 +121,25 @@ def scenario(number, ordinal, expanded=False):
                      "empty-object", "wrong-shape", "missing-field", "wrong-type")
             return route, kinds[(cell // 3) % len(kinds)]
     route = ("/claim", "/renew", "/finish")[ordinal % 3]
-    variants = {
-        1: (route, "latency-jitter"),
-        2: ("/finish", "request-reset" if ordinal % 2 else "request-drop"),
-        3: (route, "lost-reply"),
+    if number == 9:
+        return [("/claim", "empty"), ("/renew", "partial"), ("/finish", "wrong-shape"),
+                ("/finish", "html-502"), ("/renew", "html-504")][ordinal]
+    if number == 2:
+        return "/finish", "request-reset" if ordinal % 2 else "request-drop"
+    if number == 8:
+        return ("/finish" if ordinal % 2 else "/claim"), "duplicate-reordered"
+    fixed = {
         4: ("/finish", "held-pre-submit"),
         5: ("/claim", "slow-compute"),
         6: ("/renew", "partition"),
         7: ("/claim", "wall-clock-skew"),
-        8: ("/finish" if ordinal % 2 else "/claim", "duplicate-reordered"),
-        9: [("/claim", "empty"), ("/renew", "partial"), ("/finish", "wrong-shape"),
-            ("/finish", "html-502"), ("/renew", "html-504")][ordinal],
         10: ("/claim", "trickle"),
     }
-    return variants[number]
+    if number == 1:
+        return route, "latency-jitter"
+    if number == 3:
+        return route, "lost-reply"
+    return fixed[number]
 
 
 def read_jsonl(path):
