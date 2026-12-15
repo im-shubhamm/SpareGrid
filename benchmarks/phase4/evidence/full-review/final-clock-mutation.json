@@ -1,0 +1,50 @@
+[
+  {
+    "seed": 88005,
+    "arm": "stock",
+    "step_seconds": 600,
+    "monotonic_at_probe": 1,
+    "expected_renew": true,
+    "requests": [
+      {
+        "path": "/renew",
+        "monotonic": 1,
+        "wall": 601
+      }
+    ],
+    "detected": false
+  },
+  {
+    "seed": 88005,
+    "arm": "mutant",
+    "step_seconds": 600,
+    "monotonic_at_probe": 1,
+    "expected_renew": true,
+    "requests": [],
+    "detected": true
+  },
+  {
+    "seed": 88006,
+    "arm": "stock",
+    "step_seconds": -600,
+    "monotonic_at_probe": 5,
+    "expected_renew": false,
+    "requests": [],
+    "detected": false
+  },
+  {
+    "seed": 88006,
+    "arm": "mutant",
+    "step_seconds": -600,
+    "monotonic_at_probe": 5,
+    "expected_renew": false,
+    "requests": [
+      {
+        "path": "/renew",
+        "monotonic": 5,
+        "wall": -595
+      }
+    ],
+    "detected": true
+  }
+]

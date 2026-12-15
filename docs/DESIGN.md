@@ -268,3 +268,19 @@ it for execution. The checksum-sized checks did not isolate a measurable
 cost for that extra decode. Persistent bad replies can keep a long-lived
 worker polling with backoff indefinitely. Retries for an individual renew
 or finish remain bounded by the last confirmed lease budget.
+
+## Loopback network fault coverage
+
+The [Phase 4 campaign](../benchmarks/phase4/NETWORK-FULL-REVIEW.md)
+exercised delayed, malformed and lost HTTP replies, request stream cuts,
+worker partitions, duplicated requests, slow request bodies and injected
+worker clock steps on one machine. Concurrent audit verifies committed
+transitions and serialized audit adds request response evidence. Proxy
+traces and the acknowledgement manifest cover client observations that
+committed state alone cannot establish. The peer-progress assertion for
+slow request bodies applies to concurrent audit because the serialized
+observer holds its request lock while reading the body.
+
+The campaign covers local injected faults. Real WAN behavior, multiple
+physical hosts, coordinator wall-clock jumps and external side effects
+remain outside its guarantees.

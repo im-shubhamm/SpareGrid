@@ -1,0 +1,16 @@
+seed=88001 mutation=finish-replay-disabled arm=finish-replay-disabled-stock
+finish-replay-disabled stock {"seed": 88001, "expected": 200, "observed": 200, "requests": [{"endpoint": "/finish", "status": 200}, {"endpoint": "/finish", "status": 200}], "detected": null, "checker": null}
+seed=88001 mutation=finish-replay-disabled arm=finish-replay-disabled-mutant
+finish-replay-disabled mutant {"seed": 88001, "expected": 200, "observed": 409, "requests": [{"endpoint": "/finish", "status": 200}, {"endpoint": "/finish", "status": 409}], "detected": "identical finish replay did not acknowledge the stored outcome", "checker": null}
+seed=88002 mutation=superseded-finish arm=superseded-finish-stock
+superseded-finish stock {"seed": 88002, "expected": 409, "observed": 409, "requests": [{"endpoint": "/finish", "status": 409}], "detected": null, "checker": null}
+seed=88002 mutation=superseded-finish arm=superseded-finish-mutant
+superseded-finish mutant {"seed": 88002, "expected": 409, "observed": 200, "requests": [{"endpoint": "/finish", "status": 200}], "detected": "superseded finish was accepted", "checker": "line 4: wrong attempt token or lease"}
+seed=88003 mutation=claim-replay-replaced arm=claim-replay-replaced-stock
+claim-replay-replaced stock {"seed": 88003, "expected": ["1735a93749f84990a37d41a1409332e2", "3ffe0e82491946059c76d77952c8e077", 1], "observed": ["1735a93749f84990a37d41a1409332e2", "3ffe0e82491946059c76d77952c8e077", 1], "requests": [], "detected": null, "checker": null}
+seed=88003 mutation=claim-replay-replaced arm=claim-replay-replaced-mutant
+claim-replay-replaced mutant {"seed": 88003, "expected": ["a6b325be829a42ed9c9af2768b538380", "0dd52ee1250b4598a49d9cc7978760f3", 1], "observed": ["a6b325be829a42ed9c9af2768b538380", "7855c67db8c94e09bb2e8d9809151296", 1], "requests": [], "detected": "repeat claim changed the grant identity", "checker": null}
+seed=88004 mutation=expired-renewal arm=expired-renewal-stock
+expired-renewal stock {"seed": 88004, "expected": 409, "observed": 409, "requests": [{"endpoint": "/renew", "status": 409}], "detected": null, "checker": null}
+seed=88004 mutation=expired-renewal arm=expired-renewal-mutant
+expired-renewal mutant {"seed": 88004, "expected": 409, "observed": 200, "requests": [{"endpoint": "/renew", "status": 200}], "detected": "expired renewal was accepted", "checker": "line 3: renew or finish accepted after expiry or revocation"}
