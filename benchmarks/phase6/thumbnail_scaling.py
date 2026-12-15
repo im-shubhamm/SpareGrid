@@ -4,6 +4,7 @@ from pathlib import Path
 import random
 import shlex
 import subprocess
+import sys
 import time
 
 from checksum_smoke import ROOT, provision_clients
@@ -21,8 +22,8 @@ expected, batches = {}, []
 for block in range(3):
     tasks = []
     for index in range(48):
-        tile = Image.frombytes("RGB", (48, 24), rng.randbytes(48 * 24 * 3))
-        image = Image.new("RGB", (1536, 1024))
+        tile = Image.frombytes("RGB", (24, 16), rng.randbytes(24 * 16 * 3))
+        image = Image.new("RGB", (768, 768))
         for x in range(0, image.width, tile.width):
             for y in range(0, image.height, tile.height):
                 image.paste(tile, (x, y))
@@ -93,7 +94,25 @@ def pillow_wheel():
     return candidates[0]
 
 
+def prepare():
+    fixture_dir = LOCAL / "thumbnail-fixtures-v1"
+    fixture_dir.mkdir(exist_ok=True)
+    for seed in range(860400, 860406):
+        subprocess.run([sys.executable, "-c", FIXTURES, str(seed)], cwd=fixture_dir,
+                       env=dict(os.environ, PYTHONPATH=str(ROOT)), check=True)
+    for path in fixture_dir.glob("input-*.json"):
+        tasks = json.loads(path.read_text())["tasks"]
+        assert sum(len(task["input"])*3//4 for task in tasks) < 11*1024*1024
+    return fixture_dir
+
+
 def main():
+    if sys.argv[1:] == ["--prepare"]:
+        print(prepare())
+        return
+    fixture_dir = LOCAL / "thumbnail-fixtures-v1"
+    if len(tuple(fixture_dir.glob("*.json"))) != 24:
+        raise RuntimeError("Run thumbnail_scaling.py --prepare before provisioning")
     wheel = pillow_wheel()
     out, hosts, ssh, call = provision_clients()
     coordinator = "coordinator"
@@ -102,7 +121,8 @@ def main():
     for role in [coordinator, *roles]:
         ssh(role, "cat > sparegrid/pillow.whl && cd sparegrid && python3 -m zipfile -e pillow.whl vendor",
             data=wheel.read_bytes())
-    ssh(coordinator, "cat > sparegrid/fixtures.py", data=FIXTURES.encode())
+    for path in sorted(fixture_dir.glob("*.json")):
+        ssh(coordinator, f"cat > sparegrid/{path.name}", data=path.read_bytes())
     ssh(coordinator, "cat > sparegrid/drain.py", data=DRAIN.encode())
     import_version = "PYTHONPATH=sparegrid/vendor python3 -c 'import PIL; print(PIL.__version__)'"
     for role in [coordinator, *roles]:
@@ -127,7 +147,6 @@ print(json.dumps(samples))
     for warmup, rep, count in execution:
         seed = 860400 + rep
         print(f"seed={seed} workers={count} warmup={warmup}", flush=True)
-        ssh(coordinator, f"cd sparegrid && PYTHONPATH=vendor python3 fixtures.py {seed}")
         batches = []
         for block in range(3):
             args = shlex.quote(json.dumps(dict(op="owner", url=address, path="/batches")))
