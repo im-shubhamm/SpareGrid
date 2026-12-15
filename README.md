@@ -22,10 +22,15 @@ flowchart LR
     Owner -->|Submit and download| API
     W1 <-->|"claim, renew, finish (lease + attempt token)"| API
     W2 <-->|"claim, renew, finish (lease + attempt token)"| API
+    W1 <--> Proxy["Phase 4 network proxy (benchmark-only)"]
+    W2 <--> Proxy
+    Proxy <-->|"Forward worker HTTP requests and inject faults"| API
     API -. "request log (serialized mode)" .-> History["Optional history"]
     DB -. "committed changes (concurrent mode)" .-> History
     History --> Checker["Invariant checker"]
 ```
+
+The direct worker connections show normal operation. Phase 4 trials route worker HTTP traffic through the benchmark-only proxy.
 
 ### Known limits
 
