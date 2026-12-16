@@ -1,0 +1,52 @@
+name: sparegrid-postgres
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.postgres-coordinator
+  image: sparegrid-postgres-coordinator:local
+x-coordinator: &coordinator
+  <<: *app
+  environment:
+    SPAREGRID_POSTGRES_DSN: "host=database dbname=sparegrid user=sparegrid"
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    SPAREGRID_OWNER_TOKEN: ${SPAREGRID_OWNER_TOKEN:?Set SPAREGRID_OWNER_TOKEN}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: sparegrid
+      POSTGRES_DB: sparegrid
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sparegrid", "-d", "sparegrid"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+  migrate:
+    <<: *app
+    command: ["python", "postgres_queue.py"]
+    environment:
+      SPAREGRID_POSTGRES_DSN: "host=database dbname=sparegrid user=sparegrid"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    depends_on:
+      database:
+        condition: service_healthy
+  coordinator-a: *coordinator
+  coordinator-b: *coordinator
+  proxy:
+    <<: *app
+    command: ["python", "coordinator_proxy.py"]
+    environment:
+      SPAREGRID_UPSTREAMS: "coordinator-a:8000,coordinator-b:8000"
+    depends_on:
+      - coordinator-a
+      - coordinator-b
+    ports:
+      - "127.0.0.1:8099:8099"
+volumes:
+  postgres-data:
