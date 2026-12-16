@@ -1,0 +1,25 @@
+{
+  "seed": 87007,
+  "operation": "renew",
+  "boundary": "budget",
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "acknowledged": 12,
+  "checksums": 12,
+  "history_records": 50,
+  "coordinator_kills": 0,
+  "request_count": 82,
+  "observations": [
+    {
+      "result": "stale rejection",
+      "op": "/renew",
+      "status": 409
+    },
+    {
+      "result": "stale rejection",
+      "op": "/finish",
+      "status": 409
+    }
+  ],
+  "verdict": "pass",
+  "error": null
+}
