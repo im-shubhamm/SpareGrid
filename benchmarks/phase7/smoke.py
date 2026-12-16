@@ -90,6 +90,7 @@ class Trial:
         self.statuses = []
         self.kill = None
         self.fixture = {}
+        self.expected = {}
         self.route = self.directory / "route"
         self.pin("")
         self.proxy_trace = self.directory / "proxy.jsonl"

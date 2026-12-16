@@ -53,6 +53,40 @@ def coordinator(args):
                 context.operation = None
         return call
 
+    if args.mutant:
+        class MutatedQueue(postgres_queue.PostgresQueue):
+            def claim(self, worker, kinds, seconds=20, *, availability="ready"):
+                if args.mutant == "duplicate-claim":
+                    with self.worker_transaction(worker) as db:
+                        row = db.execute("""SELECT * FROM jobs WHERE state='running' AND worker<>?
+                            ORDER BY ordinal LIMIT 1 FOR UPDATE""", (worker,)).fetchone()
+                        now = self.read_time(db)
+                        if row and row["expires"] > now:
+                            lease = postgres_queue.uuid4().hex
+                            self.record_decision(db, now)
+                            db.execute("""UPDATE jobs SET worker=?, lease=?, expires=?, renew_until=?,
+                                attempts=attempts+1 WHERE id=?""",
+                                (worker, lease, now + seconds, now + 300, row["id"]))
+                            self.event(db, row["id"], "reassigned", worker, row["worker"])
+                            return self.claim_response(row, lease, row["attempts"] + 1, now + seconds, now, seconds)
+                return super().claim(worker, kinds, seconds, availability=availability)
+
+            def finish(self, job, worker, lease, result, *, failed=False, attempt=None):
+                if args.mutant == "stale-finish":
+                    with self.worker_transaction(worker) as db:
+                        row = db.execute("SELECT * FROM jobs WHERE id=? FOR UPDATE", (job,)).fetchone()
+                        now = self.read_time(db)
+                        if row and row["state"] == "running" and row["attempts"] > attempt:
+                            self.record_decision(db, now, dict(task=job, worker=worker, lease=lease, attempt=attempt))
+                            db.execute("UPDATE jobs SET state='complete',result=? WHERE id=?", (json.dumps(result), job))
+                            self.event(db, job, "complete", row["worker"])
+                            return True
+                return super().finish(job, worker, lease, result, failed=failed, attempt=attempt)
+
+        postgres_queue.PostgresQueue = MutatedQueue
+        compute_api.coordinator()
+        return
+
     for operation in ("claim", "renew", "finish"):
         setattr(GatedQueue, operation, gated(operation))
     postgres_queue.PostgresQueue = GatedQueue
@@ -77,19 +111,21 @@ def proxy(args):
 
     class ObservedConnection(connection):
         def request(self, method, url, body=None, headers=None, *, encode_chunked=False):
+            self.operation = url
             if url != "/ready":
                 data = json.loads(body) if body else {}
                 append(args.trace, phase="forward", operation=url, destination=self.host + ":" + str(self.port),
                        job=data.get("id"), attempt=data.get("attempt"),
                        digest=hashlib.sha256(body or b"").hexdigest())
                 if args.route.read_text().strip() == "drop":
+                    append(args.trace, phase="transport_drop", operation=url, destination=self.host + ":" + str(self.port))
                     raise ConnectionResetError("benchmark transport gate")
             return super().request(method, url, body, headers or {}, encode_chunked=encode_chunked)
 
         def getresponse(self):
             response = super().getresponse()
             if self._method != "GET":
-                append(args.trace, phase="reply", status=response.status,
+                append(args.trace, phase="reply", status=response.status, operation=self.operation,
                        destination=self.host + ":" + str(self.port))
             return response
 
@@ -105,6 +141,7 @@ def main():
     parser.add_argument("--route", type=Path)
     parser.add_argument("--operation", choices=("claim", "renew", "finish"))
     parser.add_argument("--boundary", choices=("before", "after"))
+    parser.add_argument("--mutant", choices=("duplicate-claim", "stale-finish"))
     args = parser.parse_args()
     (coordinator if args.role == "coordinator" else proxy)(args)
 
