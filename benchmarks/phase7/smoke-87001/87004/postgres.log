@@ -1,0 +1,9 @@
+2026-12-16 11:30:35.021 IST [82047] LOG:  starting PostgreSQL 14.19 (Homebrew) on aarch64-apple-darwin25.0.0, compiled by Apple clang version 17.0.0 (clang-1700.3.19.1), 64-bit
+2026-12-16 11:30:35.022 IST [82047] LOG:  listening on Unix socket "/tmp/sg7-mkiwks9f/.s.PGSQL.5432"
+2026-12-16 11:30:35.025 IST [82048] LOG:  database system was shut down at 2026-12-16 11:30:34 IST
+2026-12-16 11:30:35.030 IST [82047] LOG:  database system is ready to accept connections
+2026-12-16 11:30:43.994 IST [82047] LOG:  received fast shutdown request
+2026-12-16 11:30:43.995 IST [82047] LOG:  aborting any active transactions
+2026-12-16 11:30:43.996 IST [82047] LOG:  background worker "logical replication launcher" (PID 82054) exited with exit code 1
+2026-12-16 11:30:43.996 IST [82049] LOG:  shutting down
+2026-12-16 11:30:44.006 IST [82047] LOG:  database system is shut down

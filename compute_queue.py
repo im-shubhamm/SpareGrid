@@ -10,6 +10,12 @@ from uuid import uuid4
 
 
 class ComputeQueue:
+    insertion_order = "rowid"
+    write_lock = ""
+
+    def read_time(self, db):
+        return time.time()
+
     def __init__(self, path):
         self.path = path
         self.clock = time.time
@@ -80,19 +86,22 @@ class ComputeQueue:
     def create_pairing_code(self):
         code = secrets.token_urlsafe(24)
         with self.transaction() as db:
-            now = time.time()
+            now = self.read_time(db)
             db.execute("DELETE FROM pairing_codes WHERE expires<=?", (now,))
             db.execute("INSERT INTO pairing_codes VALUES(?,?)", (self.digest(code), now + 600))
         return code
 
     def pair_worker(self, code, name):
         with self.transaction() as db:
+            digest = self.digest(code)
+            if self.write_lock:
+                db.execute(f"SELECT digest FROM pairing_codes WHERE digest=?{self.write_lock}", (digest,)).fetchone()
             deleted = db.execute("DELETE FROM pairing_codes WHERE digest=? AND expires>?",
-                                 (self.digest(code), time.time())).rowcount
+                                 (digest, self.read_time(db))).rowcount
             if not deleted:
                 return None
             worker, token = uuid4().hex, secrets.token_urlsafe(32)
-            db.execute("INSERT INTO compute_workers VALUES(?,?,?)",
+            db.execute("INSERT INTO compute_workers(id,name,digest) VALUES(?,?,?)",
                        (worker, name, self.digest(token)))
         return {"id": worker, "name": name, "token": token}
 
@@ -158,9 +167,10 @@ class ComputeQueue:
         with self.transaction() as db:
             if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
                 return None
-            pending = db.execute("""SELECT j.id,j.worker
+            pending = db.execute(f"""SELECT j.id,j.worker
                 FROM batch_tasks t JOIN jobs j ON j.id=t.job
-                WHERE t.batch=? AND j.state IN ('queued','running')""", (batch,)).fetchall()
+                WHERE t.batch=? AND j.state IN ('queued','running')
+                ORDER BY j.id{self.write_lock}""", (batch,)).fetchall()
             for task in pending:
                 db.execute("""UPDATE jobs SET state='cancelled',lease=NULL,expires=NULL
                     WHERE id=?""", (task["id"],))
@@ -169,13 +179,13 @@ class ComputeQueue:
 
     def retry_failed(self, batch):
         with self.transaction() as db:
+            if not db.execute(f"SELECT 1 FROM batches WHERE id=?{self.write_lock}", (batch,)).fetchone():
+                return None
             previous = db.execute(
                 "SELECT replacement FROM batch_retries WHERE original=?", (batch,)
             ).fetchone()
             if previous:
                 return previous["replacement"]
-            if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch,)).fetchone():
-                return None
             rows = db.execute("""SELECT j.kind,j.input,j.state,t.label
                 FROM batch_tasks t JOIN jobs j ON j.id=t.job
                 WHERE t.batch=? ORDER BY t.position""", (batch,)).fetchall()
@@ -207,7 +217,7 @@ class ComputeQueue:
                  LEFT JOIN compute_workers w ON w.id=e.worker
                  LEFT JOIN compute_workers prior ON prior.id=e.previous_worker
                  WHERE t.batch=? ORDER BY e.sequence DESC LIMIT 120""", (batch,)).fetchall()
-        now = time.time()
+            now = self.read_time(db)
         counts = {"queued": 0, "running": 0, "complete": 0, "failed": 0, "cancelled": 0}
         tasks = []
         for row in rows:
@@ -220,14 +230,14 @@ class ComputeQueue:
                 "retry_of": original["original"] if original else None}
 
     def overview(self):
-        now = time.time()
         with self.transaction(write=False) as db:
+            now = self.read_time(db)
             counts = {"queued": 0, "running": 0, "complete": 0, "failed": 0, "cancelled": 0}
             for row in db.execute("""SELECT CASE WHEN state='running' AND expires<=?
                     THEN 'queued' ELSE state END AS bucket, COUNT(*) AS size
                     FROM jobs GROUP BY bucket""", (now,)):
                 counts[row["bucket"]] = row["size"]
-            workers = [dict(row) for row in db.execute("""SELECT w.id,w.name,
+            workers = [dict(row) for row in db.execute(f"""SELECT w.id,w.name,
                 CASE WHEN r.worker IS NOT NULL THEN 'revoked'
                      WHEN j.id IS NOT NULL THEN 'busy'
                      WHEN p.last_seen>? THEN p.availability ELSE 'offline' END AS state,
@@ -235,9 +245,9 @@ class ComputeQueue:
                 FROM compute_workers w LEFT JOIN worker_presence p ON p.worker=w.id
                 LEFT JOIN revoked_workers r ON r.worker=w.id
                 LEFT JOIN jobs j ON j.worker=w.id AND j.state='running' AND j.expires>?
-                ORDER BY w.rowid""", (now - 8, now))]
+                ORDER BY w.{self.insertion_order}""", (now - 8, now))]
             batches = [row["id"] for row in db.execute(
-                "SELECT id FROM batches ORDER BY rowid DESC LIMIT 16")]
+                f"SELECT id FROM batches ORDER BY {self.insertion_order} DESC LIMIT 16")]
         for worker in workers:
             worker["kinds"] = json.loads(worker["kinds"])
         return {"counts": counts, "workers": workers, "batches": batches}
@@ -360,9 +370,7 @@ class ComputeQueue:
         with self.transaction(write=False) as db:
             row = db.execute("""SELECT id,kind,state,worker,attempts,result,expires
                                 FROM jobs WHERE id=?""", (job,)).fetchone()
-        if row is None:
-            return None
-        return self.report(row, time.time())
+            return None if row is None else self.report(row, self.read_time(db))
 
     @staticmethod
     def report(row, now):

@@ -1,0 +1,21 @@
+{
+  "seed": 87005,
+  "operation": "finish",
+  "boundary": "before",
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "acknowledged": 12,
+  "checksums": 12,
+  "history_records": 49,
+  "coordinator_kills": 1,
+  "request_count": 35,
+  "observations": [
+    {
+      "result": "stock finish retry",
+      "job": "b7f81c1bf32f4c61ad5d4e185f322d66",
+      "status": 200,
+      "identical": true
+    }
+  ],
+  "verdict": "pass",
+  "error": null
+}

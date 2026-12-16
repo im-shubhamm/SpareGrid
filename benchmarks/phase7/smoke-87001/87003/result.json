@@ -1,0 +1,21 @@
+{
+  "seed": 87003,
+  "operation": "renew",
+  "boundary": "before",
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "acknowledged": 12,
+  "checksums": 12,
+  "history_records": 50,
+  "coordinator_kills": 1,
+  "request_count": 36,
+  "observations": [
+    {
+      "result": "stock heartbeat retry",
+      "job": "46253f9907ba456e9918e4a97de577ad",
+      "committed_before_retry": false,
+      "confirmed_budget_extended": true
+    }
+  ],
+  "verdict": "pass",
+  "error": null
+}

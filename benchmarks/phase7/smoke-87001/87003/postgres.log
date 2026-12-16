@@ -1,0 +1,10 @@
+2026-12-16 11:30:25.214 IST [81886] LOG:  starting PostgreSQL 14.19 (Homebrew) on aarch64-apple-darwin25.0.0, compiled by Apple clang version 17.0.0 (clang-1700.3.19.1), 64-bit
+2026-12-16 11:30:25.214 IST [81886] LOG:  listening on Unix socket "/tmp/sg7-m0xsxs_h/.s.PGSQL.5432"
+2026-12-16 11:30:25.217 IST [81887] LOG:  database system was shut down at 2026-12-16 11:30:25 IST
+2026-12-16 11:30:25.219 IST [81886] LOG:  database system is ready to accept connections
+2026-12-16 11:30:32.666 IST [81964] LOG:  unexpected EOF on client connection with an open transaction
+2026-12-16 11:30:34.200 IST [81886] LOG:  received fast shutdown request
+2026-12-16 11:30:34.200 IST [81886] LOG:  aborting any active transactions
+2026-12-16 11:30:34.201 IST [81886] LOG:  background worker "logical replication launcher" (PID 81893) exited with exit code 1
+2026-12-16 11:30:34.201 IST [81888] LOG:  shutting down
+2026-12-16 11:30:34.220 IST [81886] LOG:  database system is shut down

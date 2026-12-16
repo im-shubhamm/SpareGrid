@@ -1,0 +1,21 @@
+{
+  "seed": 87002,
+  "operation": "claim",
+  "boundary": "after",
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "acknowledged": 12,
+  "checksums": 12,
+  "history_records": 49,
+  "coordinator_kills": 1,
+  "request_count": 35,
+  "observations": [
+    {
+      "result": "claim retry",
+      "job": "d4174fe24e8b4c60889feb812cdc0c75",
+      "attempt": 1,
+      "same_committed_lease": true
+    }
+  ],
+  "verdict": "pass",
+  "error": null
+}

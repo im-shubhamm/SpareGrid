@@ -1,0 +1,567 @@
+{
+  "machine": {
+    "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+    "machine": "macOS-26.2-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M1",
+    "logical_cores": 8,
+    "ram_bytes": 8589934592,
+    "python": "3.13.3 (v3.13.3:6280bb54784, Apr  8 2025, 10:47:54) [Clang 15.0.0 (clang-1500.3.9.4)]",
+    "postgres": "postgres (PostgreSQL) 14.19 (Homebrew)",
+    "schedule": [
+      [
+        87101,
+        "claim",
+        "before"
+      ],
+      [
+        87102,
+        "finish",
+        "after"
+      ],
+      [
+        87103,
+        "renew",
+        "budget"
+      ],
+      [
+        87104,
+        "renew",
+        "before"
+      ],
+      [
+        87105,
+        "database",
+        "unavailable"
+      ],
+      [
+        87106,
+        "finish",
+        "before"
+      ],
+      [
+        87107,
+        "claim",
+        "after"
+      ],
+      [
+        87108,
+        "renew",
+        "after"
+      ],
+      [
+        87109,
+        "renew",
+        "before"
+      ],
+      [
+        87110,
+        "finish",
+        "before"
+      ],
+      [
+        87111,
+        "renew",
+        "budget"
+      ],
+      [
+        87112,
+        "database",
+        "unavailable"
+      ],
+      [
+        87113,
+        "claim",
+        "before"
+      ],
+      [
+        87114,
+        "finish",
+        "after"
+      ],
+      [
+        87115,
+        "claim",
+        "after"
+      ],
+      [
+        87116,
+        "renew",
+        "after"
+      ],
+      [
+        87117,
+        "finish",
+        "before"
+      ],
+      [
+        87118,
+        "database",
+        "unavailable"
+      ],
+      [
+        87119,
+        "finish",
+        "after"
+      ],
+      [
+        87120,
+        "renew",
+        "after"
+      ],
+      [
+        87121,
+        "claim",
+        "after"
+      ],
+      [
+        87122,
+        "claim",
+        "before"
+      ],
+      [
+        87123,
+        "renew",
+        "budget"
+      ],
+      [
+        87124,
+        "renew",
+        "before"
+      ],
+      [
+        87125,
+        "renew",
+        "before"
+      ],
+      [
+        87126,
+        "database",
+        "unavailable"
+      ],
+      [
+        87127,
+        "finish",
+        "before"
+      ],
+      [
+        87128,
+        "finish",
+        "after"
+      ],
+      [
+        87129,
+        "claim",
+        "before"
+      ],
+      [
+        87130,
+        "renew",
+        "budget"
+      ],
+      [
+        87131,
+        "claim",
+        "after"
+      ],
+      [
+        87132,
+        "renew",
+        "after"
+      ],
+      [
+        87133,
+        "database",
+        "unavailable"
+      ],
+      [
+        87134,
+        "claim",
+        "after"
+      ],
+      [
+        87135,
+        "finish",
+        "before"
+      ],
+      [
+        87136,
+        "renew",
+        "before"
+      ],
+      [
+        87137,
+        "finish",
+        "after"
+      ],
+      [
+        87138,
+        "renew",
+        "budget"
+      ],
+      [
+        87139,
+        "renew",
+        "after"
+      ],
+      [
+        87140,
+        "claim",
+        "before"
+      ]
+    ]
+  },
+  "pairs": 40,
+  "totals": {
+    "control_tasks": 480,
+    "control_waste": 0,
+    "histories": 80,
+    "fault_tasks": 480,
+    "fault_waste": 5,
+    "coordinator_kills": 30,
+    "stale_rejections": 10,
+    "explicit_503s": 15,
+    "finish_retries_200": 10
+  },
+  "cells": [
+    {
+      "operation": "claim",
+      "boundary": "after",
+      "n": 5,
+      "seeds": [
+        87107,
+        87115,
+        87121,
+        87131,
+        87134
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.022071750136092305,
+        "median": 0.0244188338983804,
+        "p95": 0.025411750189960003,
+        "max": 0.025411750189960003
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.028548584086820483,
+        "median": 0.05147379171103239,
+        "p95": 0.330182998906821,
+        "max": 0.330182998906821
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.11902858293615282,
+        "median": 0.33933954196982086,
+        "p95": 0.6168395408894867,
+        "max": 0.6168395408894867
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    },
+    {
+      "operation": "claim",
+      "boundary": "before",
+      "n": 5,
+      "seeds": [
+        87101,
+        87113,
+        87122,
+        87129,
+        87140
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.02485120785422623,
+        "median": 0.026247540954500437,
+        "p95": 0.06963645899668336,
+        "max": 0.06963645899668336
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.045852625044062734,
+        "median": 0.05294079193845391,
+        "p95": 0.314552083844319,
+        "max": 0.314552083844319
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.3024282499682158,
+        "median": 0.3192115838173777,
+        "p95": 0.608428125968203,
+        "max": 0.608428125968203
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 2,
+        "max": 2
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    },
+    {
+      "operation": "database",
+      "boundary": "unavailable",
+      "n": 5,
+      "seeds": [
+        87105,
+        87112,
+        87118,
+        87126,
+        87133
+      ],
+      "kill_to_first_success_s": null,
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.2896599587984383,
+        "median": 0.32476945919916034,
+        "p95": 0.3546062931418419,
+        "max": 0.3546062931418419
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.23794620810076594,
+        "median": 0.30338362511247396,
+        "p95": 0.4259661247488111,
+        "max": 0.4259661247488111
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    },
+    {
+      "operation": "finish",
+      "boundary": "after",
+      "n": 5,
+      "seeds": [
+        87102,
+        87114,
+        87119,
+        87128,
+        87137
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.2907949169166386,
+        "median": 0.3058198338840157,
+        "p95": 0.3065860408823937,
+        "max": 0.3065860408823937
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.3140161670744419,
+        "median": 0.32048995792865753,
+        "p95": 0.3381494169589132,
+        "max": 0.3381494169589132
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.5707845417782664,
+        "median": 0.5792833750601858,
+        "p95": 0.6157493328209966,
+        "max": 0.6157493328209966
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 5,
+      "finish_identical_retry_attempts": 5
+    },
+    {
+      "operation": "finish",
+      "boundary": "before",
+      "n": 5,
+      "seeds": [
+        87106,
+        87110,
+        87117,
+        87127,
+        87135
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.281639541964978,
+        "median": 0.30413762480020523,
+        "p95": 0.309707332868129,
+        "max": 0.309707332868129
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.2586714578792453,
+        "median": 0.3123236261308193,
+        "p95": 0.37503812508657575,
+        "max": 0.37503812508657575
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.29395716707222164,
+        "median": 0.6941200830042362,
+        "p95": 0.9664739589206874,
+        "max": 0.9664739589206874
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 5,
+      "finish_identical_retry_attempts": 5
+    },
+    {
+      "operation": "renew",
+      "boundary": "after",
+      "n": 5,
+      "seeds": [
+        87108,
+        87116,
+        87120,
+        87132,
+        87139
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.30954416608437896,
+        "median": 0.3098159998189658,
+        "p95": 0.3105561670381576,
+        "max": 0.3105561670381576
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.3190563749521971,
+        "median": 0.32637025020085275,
+        "p95": 0.3376607079990208,
+        "max": 0.3376607079990208
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.5436993751209229,
+        "median": 0.5796111670788378,
+        "p95": 0.5884732499253005,
+        "max": 0.5884732499253005
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    },
+    {
+      "operation": "renew",
+      "boundary": "before",
+      "n": 5,
+      "seeds": [
+        87104,
+        87109,
+        87124,
+        87125,
+        87136
+      ],
+      "kill_to_first_success_s": {
+        "n": 5,
+        "min": 0.2804907918907702,
+        "median": 0.30944212479516864,
+        "p95": 0.31162995798513293,
+        "max": 0.31162995798513293
+      },
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 0.2961205830797553,
+        "median": 0.3217387511394918,
+        "p95": 0.33784370799548924,
+        "max": 0.33784370799548924
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 0.4843484591692686,
+        "median": 0.5506751239299774,
+        "p95": 0.7432515011169016,
+        "max": 0.7432515011169016
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 1,
+        "median": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "waste_fault": 0,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    },
+    {
+      "operation": "renew",
+      "boundary": "budget",
+      "n": 5,
+      "seeds": [
+        87103,
+        87111,
+        87123,
+        87130,
+        87138
+      ],
+      "kill_to_first_success_s": null,
+      "paired_target_delay_s": {
+        "n": 5,
+        "min": 13.323126165894791,
+        "median": 13.333011500071734,
+        "p95": 13.50656058290042,
+        "max": 13.50656058290042
+      },
+      "paired_completion_delay_s": {
+        "n": 5,
+        "min": 13.110003791749477,
+        "median": 13.337469417136163,
+        "p95": 13.542771457927302,
+        "max": 13.542771457927302
+      },
+      "after_kill_request_attempts": {
+        "n": 5,
+        "min": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "waste_fault": 5,
+      "waste_control": 0,
+      "finish_200": 0,
+      "finish_identical_retry_attempts": 0
+    }
+  ]
+}

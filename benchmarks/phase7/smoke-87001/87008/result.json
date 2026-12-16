@@ -1,0 +1,30 @@
+{
+  "seed": 87008,
+  "operation": "database",
+  "boundary": "unavailable",
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "acknowledged": 12,
+  "checksums": 12,
+  "history_records": 50,
+  "coordinator_kills": 0,
+  "request_count": 34,
+  "observations": [
+    {
+      "result": "database unavailable",
+      "port": 50934,
+      "status": 503
+    },
+    {
+      "result": "database unavailable",
+      "port": 50935,
+      "status": 503
+    },
+    {
+      "result": "database unavailable",
+      "port": 50936,
+      "status": 503
+    }
+  ],
+  "verdict": "pass",
+  "error": null
+}

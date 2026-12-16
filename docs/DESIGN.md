@@ -284,3 +284,23 @@ observer holds its request lock while reading the body.
 The campaign covers local injected faults. Real WAN behavior, multiple
 physical hosts, coordinator wall-clock jumps and external side effects
 remain outside its guarantees.
+
+
+## Optional PostgreSQL coordinator failover
+
+The default SQLite pool retains its single-process architecture. The
+opt-in PostgreSQL topology routes one HTTP endpoint to two coordinator
+processes. Both coordinators use one PostgreSQL primary for task leases,
+attempts, results, credentials, revocation, and terminal events. Worker
+and job row locks uphold repeat-claim behavior, and the proxy forwards
+each request once so client retry rules govern ambiguous replies.
+
+The [Phase 7 campaign](../benchmarks/phase7/FULL-RESULTS.md) tested loss
+of either coordinator process on one physical machine, with the primary
+and proxy available. It also tested a controlled primary stop and restart
+as a distinct outage scenario. The optional PostgreSQL audit records
+committed transitions. Proxy observations and the acknowledged-outcome
+manifest provide evidence about rejected requests and replay replies.
+The primary and proxy remain shared failure points. Database promotion,
+physical-host or VM failover for this topology, and external side
+effects are outside the measured scope.

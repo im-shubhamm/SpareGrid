@@ -63,7 +63,16 @@ def coordinator():
     if bool(token) == bool(digest) or (digest and not re.fullmatch(r"[0-9a-f]{64}", digest)):
         raise ValueError("Configure exactly one owner token or SHA-256 verifier")
     verifier = digest or hashlib.sha256(token.encode()).hexdigest()
-    queue = ComputeQueue(os.getenv("SPAREGRID_DB", "compute.db"))
+    dsn = os.getenv("SPAREGRID_POSTGRES_DSN")
+    transient_errors = ()
+    revoked_errors = ()
+    if dsn:
+        from postgres_queue import PostgresQueue, RevokedWorker
+        queue = PostgresQueue(dsn, history=os.getenv("SPAREGRID_POSTGRES_HISTORY") == "1")
+        transient_errors = queue.temporary_errors
+        revoked_errors = (RevokedWorker,)
+    else:
+        queue = ComputeQueue(os.getenv("SPAREGRID_DB", "compute.db"))
 
     class API(Handler):
         def bearer(self):
@@ -79,6 +88,8 @@ def coordinator():
         def do_GET(self):
             try:
                 return self.handle_get()
+            except transient_errors:
+                return self.reply({"error": "database unavailable"}, 503, retry_after=1)
             except sqlite3.OperationalError as error:
                 if getattr(error, "sqlite_errorcode", 0) & 255 not in (
                     sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
@@ -87,6 +98,9 @@ def coordinator():
                 return self.reply({"error": "database is locked"}, 503, retry_after=1)
 
         def handle_get(self):
+            if self.path == "/ready" and dsn:
+                ready = queue.ready()
+                return self.reply({"ready": ready}, 200 if ready else 503)
             assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                       "/style.css": ("style.css", "text/css")}
             if self.path in assets:
@@ -131,6 +145,10 @@ def coordinator():
         def do_POST(self):
             try:
                 return self.handle_post()
+            except transient_errors:
+                return self.reply({"error": "database unavailable"}, 503, retry_after=1)
+            except revoked_errors:
+                return self.reply({"error": "Paired worker authentication required"}, 401)
             except sqlite3.OperationalError as error:
                 if getattr(error, "sqlite_errorcode", 0) & 255 not in (
                     sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED,
@@ -238,6 +256,8 @@ def coordinator():
             return self.reply({}, 404)
 
     history = os.getenv("SPAREGRID_HISTORY")
+    if dsn and (history or os.getenv("SPAREGRID_TRANSACTION_HISTORY") == "1"):
+        raise ValueError("SQLite observer modes require a SQLite coordinator")
     if os.getenv("SPAREGRID_TRANSACTION_HISTORY") == "1":
         if history:
             raise ValueError("Select only one history mode")

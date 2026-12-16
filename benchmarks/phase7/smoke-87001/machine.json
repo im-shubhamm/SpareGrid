@@ -1,0 +1,19 @@
+{
+  "commit": "1ed4525b1f3551a8f47c762a51a04066b606368f",
+  "machine": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M1",
+  "logical_cores": 8,
+  "ram_bytes": 8589934592,
+  "python": "3.13.3 (v3.13.3:6280bb54784, Apr  8 2025, 10:47:54) [Clang 15.0.0 (clang-1500.3.9.4)]",
+  "postgres": "postgres (PostgreSQL) 14.19 (Homebrew)",
+  "seeds": [
+    87001,
+    87002,
+    87003,
+    87004,
+    87005,
+    87006,
+    87007,
+    87008
+  ]
+}
